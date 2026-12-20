@@ -15,7 +15,11 @@ and nothing else does.  The other fields are the facts that the notes take as in
 * `deg4`         (C): an active vertex has at most four neighbours in a 3-part other than its own;
 * `deg2`         the profile (3,4,2): when the active K4 sends a vertex into the bipartite part,
                  a member that has never moved has at most two neighbours there (rule S3F and
-                 the count 3 + 4 + 2).
+                 the count 3 + 4 + 2);
+* `start`, `once`   the start convention (one vertex of the first active component counts as
+                 moved) and "every vertex moves at most once";
+* `act_four`, `tri`   in a 3-part the active component is a K4; a vertex that enters the
+                 bipartite part next to two adjacent vertices makes a triangle.
 
 **These fields are assumptions.**  That a counterexample to K6 at Δ = 9 has a move sequence with
 these properties is what Lemma 4 under the size-first potential and the rules of the notes say; it
@@ -180,8 +184,21 @@ structure Hist (adj : V → V → Prop) where
   good : ∀ t, t ≤ N → ∀ u, act t u → Good adj (loc t) u
   deg4 : ∀ t, t ≤ N → ∀ u, act t u → ∀ p : Fin 3, p ≠ 2 → loc t u ≠ p →
     DegLe4At adj (loc t) p u
+  /-- the start convention: one vertex of the first active component counts as moved -/
+  start : V
+  start_act : act 0 start
+  start_fixed : ∀ t, t < N → mv t ≠ start
+  /-- every vertex moves at most once -/
+  once : ∀ s t, s < N → t < N → mv s = mv t → s = t
+  /-- in a 3-part the active component is a K4 -/
+  act_four : ∀ t, t ≤ N → ∀ x, act t x → loc t x ≠ 2 →
+    ∃ a b c, x ≠ a ∧ x ≠ b ∧ x ≠ c ∧ a ≠ b ∧ a ≠ c ∧ b ≠ c ∧
+      ∀ z, act t z ↔ (z = x ∨ z = a ∨ z = b ∨ z = c)
+  /-- a vertex that enters the bipartite part next to two adjacent vertices makes a triangle -/
+  tri : ∀ t, t < N → loc (t + 1) (mv t) = 2 → ∀ d d', loc t d = 2 → loc t d' = 2 →
+    adj (mv t) d → adj (mv t) d' → adj d d' → ∀ z, act (t + 1) z → z = mv t ∨ z = d ∨ z = d'
   deg2 : ∀ t, t < N → loc t (mv t) ≠ 2 → loc (t + 1) (mv t) = 2 →
-    ∀ g, act t g → (∀ s, s < t → mv s ≠ g) → DegLe2At adj (loc t) g
+    ∀ g, act t g → g ≠ start → (∀ s, s < t → mv s ≠ g) → DegLe2At adj (loc t) g
 
 /-- **(D), departure.**  If the active component at time `t` is the K4 `{x, a, b, c}` of the
 3-part `p` and `x` moves, then at time `t + 1` the set `{a, b, c}` is a K3 whole component of
@@ -267,7 +284,7 @@ theorem Hist.lemma_S (H : Hist adj) (symm : ∀ x y, adj x y → adj y x) (irref
     (hK2 : ∀ z, H.act m2 z ↔ (z = n ∨ z = g ∨ z = r ∨ z = w))
     (hpn : H.loc m2 n = p) (dnw : n ≠ w) (dgw : g ≠ w) (drw : r ≠ w)
     (hmv : H.mv m2 = n) (hto : H.loc (m2 + 1) n = 2)
-    (hg : ∀ s, s < m2 → H.mv s ≠ g)
+    (hgs : g ≠ H.start) (hg : ∀ s, s < m2 → H.mv s ≠ g)
     (hD : IsEdgeAt adj (H.loc m2) e v) (hnv : adj n v)
     (aTv : H.act T v) (hTv : H.loc T v = 2) (hTclub : IsClubAt adj (H.loc T) p n g r) :
     IsK6 adj e v n g r w := by
@@ -303,7 +320,7 @@ theorem Hist.lemma_S (H : Hist adj) (symm : ∀ x y, adj x y → adj y x) (irref
   -- (1) Pairing at m2: g ~ v
   have hmvloc : H.loc m2 (H.mv m2) ≠ 2 := by rw [hmv]; exact l2 n a2n
   have hmvto : H.loc (m2 + 1) (H.mv m2) = 2 := by rw [hmv]; exact hto
-  have hgdeg : DegLe2At adj (H.loc m2) g := H.deg2 m2 hm2 hmvloc hmvto g a2g hg
+  have hgdeg : DegLe2At adj (H.loc m2) g := H.deg2 m2 hm2 hmvloc hmvto g a2g hgs hg
   have hgv : adj g v := (H.good m2 hm2' g a2g).pair_of_adj symm irrefl hno (l2 g a2g) e v hD hgdeg
     (symm e g heg)
   have hvg : adj v g := symm g v hgv
@@ -348,6 +365,7 @@ theorem Hist.lemma_S' (H : Hist adj) (symm : ∀ x y, adj x y → adj y x) (irre
     (hK : ∀ z, H.act m1 z ↔ (z = e ∨ z = u1 ∨ z = u2 ∨ z = r)) (hpe : H.loc m1 e = p)
     (deu1 : e ≠ u1) (deu2 : e ≠ u2) (der : e ≠ r) (du12 : u1 ≠ u2) (du1r : u1 ≠ r) (du2r : u2 ≠ r)
     (hmv : H.mv m1 = e) (hto : H.loc (m1 + 1) e = 2)
+    (hs1 : u1 ≠ H.start) (hs2 : u2 ≠ H.start)
     (hu1 : ∀ s, s < m1 → H.mv s ≠ u1) (hu2 : ∀ s, s < m1 → H.mv s ≠ u2)
     (hD : IsEdgeAt adj (H.loc m1) d d') (hed : adj e d) (hed' : adj e d')
     (h1 : adj u1 d ∨ adj u1 d') (h2 : adj u2 d ∨ adj u2 d') :
@@ -372,8 +390,8 @@ theorem Hist.lemma_S' (H : Hist adj) (symm : ∀ x y, adj x y → adj y x) (irre
   have hu2r : adj u2 r := H.act_clique m1 hm u2 r au2 ar (l1 u2 au2) du2r
   have hmvloc : H.loc m1 (H.mv m1) ≠ 2 := by rw [hmv]; exact l1 e ae
   have hmvto : H.loc (m1 + 1) (H.mv m1) = 2 := by rw [hmv]; exact hto
-  have dg1 : DegLe2At adj (H.loc m1) u1 := H.deg2 m1 hm1 hmvloc hmvto u1 au1 hu1
-  have dg2 : DegLe2At adj (H.loc m1) u2 := H.deg2 m1 hm1 hmvloc hmvto u2 au2 hu2
+  have dg1 : DegLe2At adj (H.loc m1) u1 := H.deg2 m1 hm1 hmvloc hmvto u1 au1 hs1 hu1
+  have dg2 : DegLe2At adj (H.loc m1) u2 := H.deg2 m1 hm1 hmvloc hmvto u2 au2 hs2 hu2
   have g1 := H.good m1 hm u1 au1
   have g2 := H.good m1 hm u2 au2
   have b1 : adj u1 d ∧ adj u1 d' := by
@@ -488,7 +506,7 @@ theorem Hist.lemma_S_consec (H : Hist adj) (symm : ∀ x y, adj x y → adj y x)
     (hK2 : ∀ z, H.act m2 z ↔ (z = n ∨ z = g ∨ z = r ∨ z = w))
     (hpn : H.loc m2 n = p) (dnw : n ≠ w) (dgw : g ≠ w) (drw : r ≠ w)
     (hmv : H.mv m2 = n) (hto : H.loc (m2 + 1) n = 2)
-    (hg : ∀ s, s < m2 → H.mv s ≠ g)
+    (hgs : g ≠ H.start) (hg : ∀ s, s < m2 → H.mv s ≠ g)
     (hD : IsEdgeAt adj (H.loc m2) e v) (hnv : adj n v) :
     IsK6 adj e v n g r w := by
   have hp2 : p ≠ 2 := by
@@ -500,7 +518,7 @@ theorem Hist.lemma_S_consec (H : Hist adj) (symm : ∀ x y, adj x y → adj y x)
   exact H.lemma_S symm irrefl hno p hp m1 m2 (m1 + 1) h12 hm2 (Nat.succ_le_of_lt hm1) e v n g r w
     ((hK1 e).2 (Or.inl rfl)) ((hK1 n).2 (Or.inr (Or.inl rfl)))
     ((hK1 g).2 (Or.inr (Or.inr (Or.inl rfl)))) ((hK1 r).2 (Or.inr (Or.inr (Or.inr rfl))))
-    hpe den deg der dng dnr dgr hK2 hpn dnw dgw drw hmv hto hg hD hnv av lv hclub
+    hpe den deg der dng dnr dgr hK2 hpn dnw dgw drw hmv hto hgs hg hD hnv av lv hclub
 
 /-- **Proposition III from a move sequence** (pattern III of the note, the club R idle between
 the first entry and its first send).  At time `t1` the vertices `e1`, `b` are in the active
@@ -517,7 +535,7 @@ theorem Hist.prop_III (H : Hist adj) (symm : ∀ x y, adj x y → adj y x) (irre
     (d23 : e2 ≠ e3) (d2c : e2 ≠ c) (d2h : e2 ≠ h) (d3c : e3 ≠ c) (d3h : e3 ≠ h) (dch : c ≠ h)
     (hmv : H.mv m1 = e2) (hto : H.loc (m1 + 1) e2 = 2)
     (hD : IsEdgeAt adj (H.loc m1) e1 b) (h21 : adj e2 e1) (h2b : adj e2 b)
-    (hu3 : ∀ s, s < m1 → H.mv s ≠ e3) (h31 : adj e3 e1) :
+    (hs3 : e3 ≠ H.start) (hu3 : ∀ s, s < m1 → H.mv s ≠ e3) (h31 : adj e3 e1) :
     IsK6 adj e1 b e2 e3 c h := by
   have hq2 : q ≠ 2 := by
     rcases hq with h | h <;> rw [h] <;> decide
@@ -541,7 +559,7 @@ theorem Hist.prop_III (H : Hist adj) (symm : ∀ x y, adj x y → adj y x) (irre
   have hmvloc : H.loc m1 (H.mv m1) ≠ 2 := by rw [hmv]; exact lm e2 a2
   have hmvto : H.loc (m1 + 1) (H.mv m1) = 2 := by rw [hmv]; exact hto
   have h3b : adj e3 b := (H.good m1 hm e3 a3).pair_of_adj symm irrefl hno (lm e3 a3) e1 b hD
-    (H.deg2 m1 hm1 hmvloc hmvto e3 a3 hu3) h31
+    (H.deg2 m1 hm1 hmvloc hmvto e3 a3 hs3 hu3) h31
   have h12 : adj e1 e2 := symm e2 e1 h21
   have h13 : adj e1 e3 := symm e3 e1 h31
   have hb2 : adj b e2 := symm e2 b h2b

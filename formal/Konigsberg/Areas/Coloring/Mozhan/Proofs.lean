@@ -21,6 +21,7 @@ import Konigsberg.Areas.Coloring.Basic
 import Konigsberg.Areas.Coloring.Mozhan.Exchange
 import Konigsberg.Areas.Coloring.Mozhan.Witness
 import Konigsberg.Areas.Coloring.Mozhan.History
+import Konigsberg.Areas.Coloring.Mozhan.Sender
 
 namespace Konigsberg.Areas.Coloring.Mozhan
 

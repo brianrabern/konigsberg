@@ -15,7 +15,7 @@ Lemma S.  So the fields of `Hist` are consistent with each other and with the hy
 `Hist.lemma_S`.  It says nothing about graphs without a K6.
 -/
 
-import Konigsberg.Areas.Coloring.Mozhan.History
+import Konigsberg.Areas.Coloring.Mozhan.Sender
 import Konigsberg.Areas.Coloring.Mozhan.WitnessSanity
 
 namespace Konigsberg.Areas.Coloring.Mozhan
@@ -174,18 +174,82 @@ theorem good9_3 : ∀ u : Fin 9, act9_3 u → Good adj9 loc9_3 u := by
       | 3, _ => exact ⟨6, 7, 8, 8, fun z hz _ => (h1 z).2.2.2 hz⟩
       | (k + 4), h => exact absurd h (by omega)
     | 2, h => exact absurd rfl h
+  start := 3
+  start_act := by decide
+  start_fixed := by
+    intro t ht
+    match t, ht with
+    | 0, _ => decide
+    | 1, _ => decide
+    | 2, _ => decide
+    | (k + 3), h => exact absurd h (by omega)
+  once := by
+    intro s t hs ht
+    match s, hs, t, ht with
+    | 0, _, 0, _ => intro _; rfl
+    | 0, _, 1, _ => decide
+    | 0, _, 2, _ => decide
+    | 1, _, 0, _ => decide
+    | 1, _, 1, _ => intro _; rfl
+    | 1, _, 2, _ => decide
+    | 2, _, 0, _ => decide
+    | 2, _, 1, _ => decide
+    | 2, _, 2, _ => intro _; rfl
+    | (k + 3), h, _, _ => exact absurd h (by omega)
+    | _, _, (k + 3), h => exact absurd h (by omega)
+  act_four := by
+    intro t ht
+    have h0 : ∀ x : Fin 9, act9_0 x → x ≠ (x + 1) % 4 ∧ x ≠ (x + 2) % 4 ∧ x ≠ (x + 3) % 4 ∧
+        (x + 1) % 4 ≠ (x + 2) % 4 ∧ (x + 1) % 4 ≠ (x + 3) % 4 ∧ (x + 2) % 4 ≠ (x + 3) % 4 ∧
+        ∀ z, act9_0 z ↔ (z = x ∨ z = (x + 1) % 4 ∨ z = (x + 2) % 4 ∨ z = (x + 3) % 4) := by decide
+    have h2 : ∀ x : Fin 9, act9_2 x → x ≠ x % 4 + 1 ∧ x ≠ (x + 1) % 4 + 1 ∧ x ≠ (x + 2) % 4 + 1 ∧
+        x % 4 + 1 ≠ (x + 1) % 4 + 1 ∧ x % 4 + 1 ≠ (x + 2) % 4 + 1 ∧
+        (x + 1) % 4 + 1 ≠ (x + 2) % 4 + 1 ∧
+        ∀ z, act9_2 z ↔ (z = x ∨ z = x % 4 + 1 ∨ z = (x + 1) % 4 + 1 ∨ z = (x + 2) % 4 + 1) := by
+      decide
+    match t, ht with
+    | 0, _ =>
+      intro x hx _
+      exact ⟨_, _, _, h0 x hx⟩
+    | 1, _ =>
+      intro x hx hl
+      exact absurd (by revert x; decide) hl
+    | 2, _ =>
+      intro x hx _
+      exact ⟨_, _, _, h2 x hx⟩
+    | 3, _ =>
+      intro x hx hl
+      exact absurd (by revert x; decide) hl
+    | (k + 4), h => exact absurd h (by omega)
+  tri := by
+    intro t ht
+    have h0 : ∀ d d' : Fin 9, loc9_0 d = 2 → loc9_0 d' = 2 → d ≠ d' →
+        ∀ z, act9_1 z → z = 0 ∨ z = d ∨ z = d' := by decide
+    have h2 : ∀ d d' : Fin 9, loc9_2 d = 2 → loc9_2 d' = 2 → d ≠ d' →
+        ∀ z, act9_3 z → z = 1 ∨ z = d ∨ z = d' := by decide
+    match t, ht with
+    | 0, _ =>
+      intro _ d d' hd hd' _ _ hdd
+      exact h0 d d' hd hd' hdd
+    | 1, _ =>
+      intro h
+      exact absurd h (by decide)
+    | 2, _ =>
+      intro _ d d' hd hd' _ _ hdd
+      exact h2 d d' hd hd' hdd
+    | (k + 3), h => exact absurd h (by omega)
   deg2 := by
     intro t ht
     have h2 : ∀ z : Fin 9, (loc9_0 z = 2 → z = 4 ∨ z = 5) ∧ (loc9_2 z = 2 → z = 0 ∨ z = 5) := by decide
     match t, ht with
     | 0, _ =>
-      intro _ _ g _ _
+      intro _ _ g _ _ _
       exact ⟨4, 5, fun z hz _ => (h2 z).1 hz⟩
     | 1, _ =>
       intro h
       exact absurd (by decide) h
     | 2, _ =>
-      intro _ _ g _ _
+      intro _ _ g _ _ _
       exact ⟨0, 5, fun z hz _ => (h2 z).2 hz⟩
     | (k + 3), h => exact absurd h (by omega)
 
@@ -196,7 +260,7 @@ example : IsK6 adj9 0 5 1 2 3 4 :=
     (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide)
+    (by decide) (by decide) (by decide)
     (by
       intro s hs
       match s, hs with
@@ -215,7 +279,7 @@ example : IsK6 adj9 0 5 1 2 3 4 :=
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide)
+    (by decide) (by decide) (by decide)
     (by
       intro s hs
       match s, hs with
@@ -223,5 +287,21 @@ example : IsK6 adj9 0 5 1 2 3 4 :=
       | 1, _ => decide
       | (k + 2), h => exact absurd h (by omega))
     ⟨by decide, by decide, by decide, by decide⟩ (by decide)
+
+/-- The hypotheses of `Hist.witness_K6` hold for `hist9`: Lemma S with nothing assumed about the
+structure of the two K4s. -/
+example : ∃ r w, IsK6 adj9 0 5 1 2 r w :=
+  hist9.witness_K6 adj9_symm adj9_irrefl noCol9 0 (Or.inl rfl) 0 2 (by decide) (by decide)
+    0 5 1 2
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide)
+    ⟨by decide, by decide, by decide, by decide⟩ (by decide) (by decide)
+    (by decide) (by decide) (by decide)
+    (by
+      intro s hs
+      match s, hs with
+      | 0, _ => decide
+      | 1, _ => decide
+      | (k + 2), h => exact absurd h (by omega))
 
 end Konigsberg.Areas.Coloring.Mozhan
