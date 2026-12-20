@@ -48,11 +48,20 @@ kill it have run. In parallel keep one bounded probe on the next rung.
 
 | # | Task | Deliverable and pass condition | Who |
 |---|---|---|---|
-| A1 | **Must-fail audit.** Run the whole chain's analogue where it must break: parts (2,2,2) at Δ = 7 on M₇,₂ and (3,2,2) at Δ = 8 on C₅[K₃]. Follow the rules on those graphs until a club is exhausted (an earlier simulation found that the club lemma fails on M₇,₂; this audit names the step) | For each graph: the first exhausted club, its kind, and the exact lemma and line of ours that would forbid it at Δ = 9, with the step that uses a 3-part or Δ = 9. Fails the chain if no such step exists | Claude; days |
+| A1 | **Transfer audit** (replaces the "must-fail audit" of the first version of this plan, which was wrong: see the note below the table). For each of L9, the K2 lemma, T′ and the reduction, name the first step that uses Δ = 9 and the first that uses two 3-parts, and check that the step fails for parts (2,2,2) at Δ = 7, where M₇,₂ shows the conclusion is false | A table: lemma, step, what it uses, why it fails at (2,2,2). Fails the chain if some lemma's proof never uses a 3-part or Δ = 9 | Claude; days |
 | A2 | **Second implementation with certificates.** The 189 club-local cases re-encoded as plain CNF from the written specification (`K2X.md` §1, §2, the rule table), by a session that has not seen `hist.py`; solved with a proof-producing SAT solver; proofs checked by an independent checker; run by `bk-compute` | Both encodings refute the same 189 cases; every proof checks; every clause type in the new encoding cites the lemma it instantiates | independent agent + CI; 1–2 weeks |
 | A3 | **A test graph for path clubs.** A non-8-colourable graph (or a partial structure) in which a size-first partition has a P3 path component on ≥ 4 vertices, so that T′ and the engine can be tested where they have power | One such instance in bkdb, or a written argument that none exists below a stated size | Claude |
 | A4 | **The paper.** One self-contained manuscript: definitions, rules, the reduction, L9, T′, the K2 lemma with the computation as a certified appendix. Every lemma proved in the text or cited with the exact statement used | Sent to Dan Cranston only after A1 and A2 pass | Claude drafts; Brian reads and decides |
 | A5 | **Lean, incrementally.** Next: Brooks' theorem for Δ ≤ 3 and the odd-cycle case (mathlib has neither), hence Lemma 4; existence of a size-first minimum; equivalence of the injection form with counting. Then the statement skeleton of the move sequence | Each piece lands in `Areas/Coloring/Mozhan` under the axiom gate. Not on the critical path of A4 | Claude via CI; hunts (`konig --until-proved`) for the named lemmas |
+
+**Why A1 changed (20 December).** A must-fail instance for the whole chain would be a
+9-chromatic vertex-critical graph with ω ≤ 5 in which the (3,3,2) process runs, and none is
+known: C₅[K₃] with parts (3,2,2) is not one (the analogue of the conclusion there is ω ≥ 5,
+which is true), and M₇,₂ with parts (2,2,2) only shows that the argument cannot work with
+three bipartite parts. Test graphs with χ = 9 and ω ≤ 5 have Δ well above 9, so the degree
+profiles the lemmas start from fail at once. The must-fail test therefore has little power
+against this chain as a whole, not only against T′; what can be done is the transfer audit
+above, and A3.
 
 A full Lean proof of K6 (move sequences, L9, T′, the K2 lemma) is months of work and is not
 planned before A1–A4. What Lean buys now is exact statements and a growing base that the
@@ -87,8 +96,7 @@ against a named Lean lemma of A5.
 
 ## 4. What only Brian can do, most valuable first
 
-1. **Give Claude push access** to `konigsberg` and `bkdb` (the Claude GitHub App). Then no
-   bundle and no command per round: CI compiles and computes on every push from the session.
+1. ~~Give Claude push access~~ Done 19 December.
 2. **Say yes or no to independent agents** for A2 (an implementer that sees only the
    specification) and for further referee rounds. Independence is the point; the author
    cannot supply it.
@@ -98,8 +106,9 @@ against a named Lean lemma of A5.
 
 ## 5. Next rounds
 
-1. This push: the Mozhan library under the axiom gate; first `bk-compute` run (the K2
-   computation reproduced on GitHub runners).
-2. A1 on M₇,₂ and C₅[K₃].
+1. Done 20 December (UTC): the Mozhan library under the axiom gate; the K2 computation
+   reproduced on GitHub runners (120 + 102 verdict lines identical to the committed logs);
+   the branch merged into `main`; the session pushes to both repositories itself.
+2. A1, the transfer audit.
 3. A2 specification frozen as a document that an implementer can work from without the engine.
 4. Brooks for Δ ≤ 3 stated in Lean; first hunt.
