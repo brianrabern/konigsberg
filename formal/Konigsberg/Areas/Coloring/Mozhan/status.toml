@@ -105,3 +105,68 @@ status = "formalized"
 axioms = ["propext", "Classical.choice", "Quot.sound"]
 verified_at = "ea47e0407ac99b124ec588bb854a6098de8535f0"
 
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.View.join"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "77a8e6be6e77ddcfef084a34a5cafe701232ed44"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.View.pair"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "77a8e6be6e77ddcfef084a34a5cafe701232ed44"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.View.six_Sb"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "77a8e6be6e77ddcfef084a34a5cafe701232ed44"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.lemma_S"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "77a8e6be6e77ddcfef084a34a5cafe701232ed44"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.lemma_S'"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "77a8e6be6e77ddcfef084a34a5cafe701232ed44"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.lemma_K"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "77a8e6be6e77ddcfef084a34a5cafe701232ed44"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.lemma_X"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "77a8e6be6e77ddcfef084a34a5cafe701232ed44"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.lemma_D4"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "77a8e6be6e77ddcfef084a34a5cafe701232ed44"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.noCol_of_not_colorable"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "77a8e6be6e77ddcfef084a34a5cafe701232ed44"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.not_cliqueFree_six_of_isK6"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "77a8e6be6e77ddcfef084a34a5cafe701232ed44"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.lemma_S_simpleGraph"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "77a8e6be6e77ddcfef084a34a5cafe701232ed44"
