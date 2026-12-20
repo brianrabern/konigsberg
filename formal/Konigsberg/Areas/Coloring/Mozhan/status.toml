@@ -218,3 +218,57 @@ lean_name = "Konigsberg.Areas.Coloring.Mozhan.Hist.prop_III"
 status = "formalized"
 axioms = ["propext", "Classical.choice", "Quot.sound"]
 verified_at = "6321ec9497f386f73b6da81b0679017dd5cd5024"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.Hist.club_not_act"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "85b4ab6bee19cc35d3b96b6cfa27c250c5e51a82"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.Hist.k4_of_send"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "85b4ab6bee19cc35d3b96b6cfa27c250c5e51a82"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.Hist.club_step"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "85b4ab6bee19cc35d3b96b6cfa27c250c5e51a82"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.Hist.club_absorb"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "85b4ab6bee19cc35d3b96b6cfa27c250c5e51a82"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.Hist.club_persist"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "85b4ab6bee19cc35d3b96b6cfa27c250c5e51a82"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.Hist.witness_structure"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "85b4ab6bee19cc35d3b96b6cfa27c250c5e51a82"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.Hist.witness_K6"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "85b4ab6bee19cc35d3b96b6cfa27c250c5e51a82"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.Hist.witness_K6'"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "85b4ab6bee19cc35d3b96b6cfa27c250c5e51a82"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.Hist.sender_idle_or_once"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "85b4ab6bee19cc35d3b96b6cfa27c250c5e51a82"

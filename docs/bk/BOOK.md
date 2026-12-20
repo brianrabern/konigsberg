@@ -446,3 +446,22 @@ or of the K2 lemma.** One more layer, and the first that speaks about time.
   now exists in Lean, and five of its K6s are derived in it. What it does not: the fields
   are assumed, and the ledger cases of `K2_HAND.md` §2–§3c, appendices A, A′, B,
   Proposition L9 and Theorem T′ are not written in it.
+
+## 15. Lean: the witness case is complete in the move sequence (2026-12-20, later still)
+
+`Mozhan/Dynamics.lean`, `Mozhan/Sender.lean`. `Hist` now also carries the start convention, "each
+vertex moves at most once", "the active component of a 3-part is a K4" and the triangle fact.
+
+* **(D) is derived, not assumed:** a vertex keeps its part while it does not move; a K3 whole
+  component is never active; arrival; every K4 after time 0 is the last arrival plus a club;
+  a club persists while none of its vertices moves.
+* **`Hist.witness_K6'`:** a club sends e and later n into the bipartite part, n enters the K2
+  component {e, v}, and the second K4 has a never-moved member besides n. Then the graph has
+  a K6. Nothing is assumed about the two K4s; `Hist.witness_structure` derives them by
+  following the club between the two sends (an arrival in between would make a K4 with no
+  vertex allowed to move). This is Lemma S of the note for every pattern.
+* **`Hist.sender_idle_or_once`:** with no witness hypothesis, the sender is idle between its
+  sends (Lemma S or X1) or active exactly once (X2), with the K4s and clubs named. This is the
+  frame on which the extremal leaves hang.
+* Still not a proof of the K2 lemma: the extremal leaves (about 24), the pattern split and
+  the appendices are not done. The list is `bkdb/lean/PROGRESS.md`.
