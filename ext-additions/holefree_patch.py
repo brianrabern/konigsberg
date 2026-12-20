@@ -10,7 +10,8 @@ This script replaces the hypothesis by exactly that:
 Nothing else in the proof changes.  Usage: holefree_patch.py <path to proofs/k6-free>.  Fails if the text it
 expects is not there.  The proof itself is not ours and is not stored in this repository.
 """
-import pathlib, sys
+import pathlib
+import sys
 
 root = pathlib.Path(sys.argv[1])
 OLD, NEW = "(hK : G.CliqueFree 6)", "(hK : HoleFree G)"
@@ -19,6 +20,7 @@ def HoleFree (G : SimpleGraph V) [DecidableRel G.Adj] : Prop :=
   ∀ (U : Finset V) (h : V) (A R : Finset V), Crit G 8 U → Optimal G U h A R →
     ∀ Q : Finset V, h ∈ Q → ¬ G.IsNClique 6 Q
 
+omit [DecidableRel G.Adj] in
 /-- (Added.)  A clique inside a `k`-colourable set has at most `k` vertices. -/
 theorem card_le_of_clique_colOn {S Q : Finset V} {k : ℕ} (hS : ColOn G S k) (hQS : Q ⊆ S)
     (hQ : G.IsClique (Q : Set V)) : Q.card ≤ k := by

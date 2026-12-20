@@ -19,6 +19,7 @@ namespace BK9.K6Free
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
+omit [Fintype V] in
 theorem holeFree_of_cliqueFree (hK : G.CliqueFree 6) : HoleFree G :=
   fun _ _ _ _ _ _ Q _ hQ => hK Q hQ
 
