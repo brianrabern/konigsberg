@@ -80,8 +80,9 @@ theorem k7_alternative (Q : Finset V) (hcard : Q.card = 7)
     (∃ S ⊆ Q, S.card = 6 ∧ ∃ C : Finset (Fin 8), C.card = 3 ∧ ∀ q ∈ S, seen G Q φ q = C) := by
   obtain ⟨S, hS, hlt⟩ := exists_hall_violator Q φ hφ hG
   have hSpos : S.Nonempty := by
-    rw [nonempty_iff_ne_empty]
-    rintro rfl
+    by_contra hne
+    rw [not_nonempty_iff_eq_empty] at hne
+    subst hne
     simp at hlt
   have hmemc : ∀ c : Fin 8, c ∈ (S.biUnion fun q => (seen G Q φ q)ᶜ)ᶜ ↔
       ∀ q ∈ S, c ∈ seen G Q φ q := by
@@ -125,8 +126,9 @@ theorem k8_alternative (Q : Finset V) (hcard : Q.card = 8)
     (∃ S ⊆ Q, S.card = 7 ∧ ∃ C : Finset (Fin 8), C.card = 2 ∧ ∀ q ∈ S, seen G Q φ q = C) := by
   obtain ⟨S, hS, hlt⟩ := exists_hall_violator Q φ hφ hG
   have hSpos : S.Nonempty := by
-    rw [nonempty_iff_ne_empty]
-    rintro rfl
+    by_contra hne
+    rw [not_nonempty_iff_eq_empty] at hne
+    subst hne
     simp at hlt
   have hmemc : ∀ c : Fin 8, c ∈ (S.biUnion fun q => (seen G Q φ q)ᶜ)ᶜ ↔
       ∀ q ∈ S, c ∈ seen G Q φ q := by
