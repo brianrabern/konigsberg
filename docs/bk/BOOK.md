@@ -371,3 +371,22 @@ instead:
 
 The Book outline of §3 stands: steps 1, 2, 3, 4a, 5 are short; 4b is three pages for K2
 clubs and two propositions for paths, with a common opening.
+
+## 11. Literature check (2026-12-20)
+
+Source: `bkdb/docs/LITERATURE.md` (made from abstracts, search extracts and machine summaries
+of the papers, not from a line-by-line reading).
+
+* **The statement.** χ ≥ Δ = 9 ⇒ K6 was not found in the literature. It is the Δ = 9 case
+  of Cranston–Rabern's Conjecture 1 (K_{Δ−3} whenever χ ≥ Δ; arXiv 1305.3526), which they say
+  is open for Δ ∈ {6, 8, 9, 11, 12}. The known bound at Δ = 9 is K5.
+* **Theirs.** Mozhan partitions with a designated vertex, moves, clubs, "joined", Lemmas
+  4–9, the end of the proof, all for parts with r_i ≥ 3; Rabern's destroy-the-component
+  swap; the classification of d1-choosable joins, which contains both static lemmas of
+  §7 (so those are not new, and the published triangle statement is stronger than ours).
+* **Not found elsewhere.** A part with r = 2; the size-first potential; Pairing; Parity
+  and the canonical exit; the Witness Lemma; homed/paired and Lemma H6; the statement
+  about the sender.
+* **Checked against the sources.** Rabern's partition theorem (arXiv 1202.5855, Theorem
+  2.1) outcome (1) gives a K6 as `K6_REDUCTION.md` §3 says; K3 ∨ P4 and K4 ∨ E4 are
+  d1-choosable (recomputed by Alon–Tarsi), as used in the terminal analysis.
