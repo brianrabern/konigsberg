@@ -114,3 +114,16 @@ jobs:
           set -o pipefail
           lake build BK9.HoleK6 2>&1 | tail -150
           lake env lean HoleAudit.lean
+      - name: the term in |A| of the cost is free (second patch, ext-additions/pen_patch.py)
+        working-directory: ext/proofs/k6-free
+        run: |
+          python3 ../../../ours/ext-additions/pen_patch.py .
+          cp ../../../ours/ext-additions/HolePen.lean BK9/HolePen.lean
+          cat > PenAudit.lean <<'LEAN'
+          import BK9.HolePen
+          #print axioms BK9.K6Free.exists_weighted_optimal_hole_in_K6
+          #print axioms BK9.K6Free.colorable_of_cliqueFree_six''
+          LEAN
+          set -o pipefail
+          lake build BK9.HolePen 2>&1 | tail -150
+          lake env lean PenAudit.lean
