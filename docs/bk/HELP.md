@@ -89,6 +89,7 @@ not a second implementation.
 ## Layout
 
     docs/bk/PLAN.md                              the plan, with pass conditions
+    docs/bk/BOOK.md                              the insights and the outline of a short proof
     formal/Konigsberg/Areas/Coloring/Mozhan/     the Lean development (axiom-gated by status.toml)
     bk/scratch/*.lean     Lean written without a compiler; compiled one by one, outside the library
     bk/compute/           what the bk-compute workflow runs
