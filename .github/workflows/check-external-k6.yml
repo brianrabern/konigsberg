@@ -71,6 +71,19 @@ jobs:
           set -o pipefail
           lake build BK9.Cross 2>&1 | tail -60
           lake env lean CrossAudit.lean
+      - name: Hall's condition at a clique (BK9/Hall.lean, Mathlib only)
+        working-directory: ext/proofs/k6-free
+        run: |
+          cp ../../../ours/ext-additions/Hall.lean BK9/Hall.lean
+          cat > HallAudit.lean <<'LEAN'
+          import BK9.Hall
+          #print axioms BK9.Attach.exists_hall_violator
+          #print axioms BK9.Attach.k7_alternative
+          #print axioms BK9.Attach.k8_alternative
+          LEAN
+          set -o pipefail
+          lake build BK9.Hall 2>&1 | tail -80
+          lake env lean HallAudit.lean
       - name: independent replay of the proof terms (their verify.sh)
         continue-on-error: true
         working-directory: ext/proofs/k6-free
