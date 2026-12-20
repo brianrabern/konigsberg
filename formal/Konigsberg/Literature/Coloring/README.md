@@ -34,6 +34,8 @@ each entry's `status.toml`.
 | `CranstonRabern_ClawFreeBK` | stated | SIDMA 2013 / arXiv:1206.1269 |
 | `CranstonLafayetteRabern_P5GemFreeBK` | stated | JGT 2022 / arXiv:2006.02015 |
 | `Rabern_HittingMaxCliques` | stated | JGT 2011 / arXiv:0907.3705 |
+| `CranstonRabern_PartitionColoringLemmas` | formalized | arXiv:1305.3526 §2, Lemmas 5(a), 6(a) (colouring lemmas, core Lean) |
+| `BK_K6AtNine` | stated | open: Δ = 9, χ ≥ 9 ⇒ ω ≥ 6 (bkdb milestone M2) |
 
 External (see `../EXTERNAL.toml`): BrooksLean — ordinary Brooks, `external-verified`.
 

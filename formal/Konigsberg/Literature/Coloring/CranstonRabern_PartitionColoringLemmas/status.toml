@@ -1,0 +1,40 @@
+[entry]
+name = "CranstonRabern_PartitionColoringLemmas"
+citation = "D. W. Cranston, L. Rabern, Graphs with χ = Δ have big cliques, SIAM J. Discrete Math. 29 (2015) 1792–1814; arXiv:1305.3526, section 2 (Lemmas 5(a), 6(a))"
+area = "coloring"
+
+[[claims]]
+lean_name = "Konigsberg.Literature.Coloring.CranstonRabern_PartitionColoringLemmas.lemma_6a"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "e356dfc4e161fad9229fbbf1426d14b1d4fd0973"
+
+[[claims]]
+lean_name = "Konigsberg.Literature.Coloring.CranstonRabern_PartitionColoringLemmas.extend_colouring"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "e356dfc4e161fad9229fbbf1426d14b1d4fd0973"
+
+[[claims]]
+lean_name = "Konigsberg.Literature.Coloring.CranstonRabern_PartitionColoringLemmas.assemble"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "e356dfc4e161fad9229fbbf1426d14b1d4fd0973"
+
+[[claims]]
+lean_name = "Konigsberg.Literature.Coloring.CranstonRabern_PartitionColoringLemmas.extend_two_blocks"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "e356dfc4e161fad9229fbbf1426d14b1d4fd0973"
+
+[[claims]]
+lean_name = "Konigsberg.Literature.Coloring.CranstonRabern_PartitionColoringLemmas.extend_le_two"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "e356dfc4e161fad9229fbbf1426d14b1d4fd0973"
+
+[[claims]]
+lean_name = "Konigsberg.Literature.Coloring.CranstonRabern_PartitionColoringLemmas.extend_le_one"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "e356dfc4e161fad9229fbbf1426d14b1d4fd0973"

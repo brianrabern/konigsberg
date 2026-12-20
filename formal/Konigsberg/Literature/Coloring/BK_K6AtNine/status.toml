@@ -1,0 +1,9 @@
+[entry]
+name = "BK_K6AtNine"
+citation = "Open statement (milestone M2 of the Borodin–Kostochka programme at Δ = 9): Δ = 9 and χ ≥ 9 imply ω ≥ 6. Unpublished attempt: github.com/brianrabern/bkdb, docs/STATUS.md."
+area = "coloring"
+
+[[claims]]
+lean_name = "Konigsberg.Literature.Coloring.BK_K6AtNine.chi_ge_nine_of_delta_nine_implies_omega_ge_six"
+status = "stated"
+verified_at = "e356dfc4e161fad9229fbbf1426d14b1d4fd0973"

@@ -119,3 +119,10 @@ import Konigsberg.Literature.Coloring.TwoThirdsEqualityStructure.Statements
 import Konigsberg.Literature.Coloring.TwoThirdsEqualityStructure.Proofs
 import Konigsberg.Literature.Coloring.TwoThirdsEqualityStructure.SanityChecks
 
+import Konigsberg.Literature.Coloring.BK_K6AtNine.Statements
+import Konigsberg.Literature.Coloring.BK_K6AtNine.Proofs
+import Konigsberg.Literature.Coloring.BK_K6AtNine.SanityChecks
+
+import Konigsberg.Literature.Coloring.CranstonRabern_PartitionColoringLemmas.Statements
+import Konigsberg.Literature.Coloring.CranstonRabern_PartitionColoringLemmas.Proofs
+import Konigsberg.Literature.Coloring.CranstonRabern_PartitionColoringLemmas.SanityChecks
