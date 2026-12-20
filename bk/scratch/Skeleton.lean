@@ -215,7 +215,7 @@ theorem Enum.dfin {α : Type} (E : Enum α) : DFin α := by
     intro x hx
     obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hx
     exact (E.mem_filter A _).mpr (hf a ((E.mem_filter A a).mp ha))
-  have hall := subset_of_nodup_length _ _ hnd hsub (by rw [List.length_map]; exact Nat.le_refl _)
+  have hall := subset_of_nodup_length _ _ hnd hsub (Nat.le_of_eq (by rw [List.length_map]))
     b ((E.mem_filter A b).mpr hb)
   obtain ⟨a, ha, e⟩ := List.mem_map.mp hall
   exact ⟨a, (E.mem_filter A a).mp ha, e⟩
