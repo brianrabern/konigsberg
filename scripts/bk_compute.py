@@ -37,21 +37,37 @@ def read_request(path: Path = REQUEST) -> dict[str, str]:
 
 
 def normalise(text: str) -> list[str]:
-    """Verdict lines without their run time, in order."""
-    return [TIME_RE.sub("", line.rstrip()) for line in text.splitlines() if "->" in line]
+    """The driver's lines without run times, in order: verdict lines (`... -> VERDICT`)
+    and the per-pattern summaries (`Counter({...})`). Anything else it lets through
+    (it keeps lines with "Error") is kept too, so that `compare` can report it."""
+    return [TIME_RE.sub("", line.rstrip()) for line in text.splitlines() if line.strip()]
+
+
+VERDICT_IN_COUNTER = re.compile(r"'([A-Z_]+)'\):")
 
 
 def compare(old: list[str], new: list[str]) -> list[str]:
-    """Human-readable differences; empty when the verdicts are identical."""
+    """Human-readable differences; empty when the logs agree and every verdict is INFEASIBLE."""
     problems: list[str] = []
-    not_refuted = [line for line in new if not line.endswith("INFEASIBLE")]
-    problems += [f"not refuted here: {line}" for line in not_refuted]
+    for line in new:
+        if "->" in line:
+            if not line.endswith("INFEASIBLE"):
+                problems.append(f"not refuted here: {line}")
+        elif line.startswith("Counter("):
+            if set(VERDICT_IN_COUNTER.findall(line)) - {"INFEASIBLE"}:
+                problems.append(f"summary with another verdict: {line}")
+        else:
+            problems.append(f"neither a verdict nor a summary: {line}")
     old_set, new_set = set(old), set(new)
     problems += [f"in the committed log only: {line}" for line in old if line not in new_set]
     problems += [f"in this run only: {line}" for line in new if line not in old_set]
     if not problems and len(old) != len(new):
         problems.append(f"same lines, different counts: {len(old)} committed, {len(new)} here")
     return problems
+
+
+def verdicts(lines: list[str]) -> int:
+    return sum(1 for line in lines if "->" in line)
 
 
 def k2(stream: str, bkdb: Path) -> int:
@@ -63,21 +79,18 @@ def k2(stream: str, bkdb: Path) -> int:
     old = normalise(log.read_text(encoding="utf-8"))
     head = subprocess.run(["git", "-C", str(bkdb), "log", "-1", "--format=%H %s"],
                           capture_output=True, text=True, check=False).stdout.strip()
-    print(f"bkdb at {head}\nstream {stream}: {len(old)} committed verdict lines", flush=True)
+    print(f"bkdb at {head}\nstream {stream}: {verdicts(old)} committed verdict lines", flush=True)
     start = time.time()
     code = subprocess.call(["bash", "k2x_final4.sh", stream], cwd=hist)
     minutes = (time.time() - start) / 60
     new_text = log.read_text(encoding="utf-8")
     new = normalise(new_text)
-    print(f"driver exit {code} after {minutes:.1f} min; {len(new)} verdict lines here\n")
+    print(f"driver exit {code} after {minutes:.1f} min; {verdicts(new)} verdict lines here\n")
     print(new_text)
     problems = compare(old, new)
-    # the driver also keeps lines with "Error" or "Counter": none may appear
-    problems += [f"not a verdict line: {line}" for line in new_text.splitlines()
-                 if line.strip() and "->" not in line]
     print("=" * 60)
     if code == 0 and not problems:
-        print(f"K2 stream {stream}: {len(new)} verdicts, all INFEASIBLE, "
+        print(f"K2 stream {stream}: {verdicts(new)} verdicts, all INFEASIBLE, "
               "identical to the committed log. REPRODUCED.")
         return 0
     for p in problems[:80]:

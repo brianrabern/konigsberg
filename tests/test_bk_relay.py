@@ -276,16 +276,23 @@ def test_compute_compare_flags_every_kind_of_difference():
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    old = mod.normalise("I 0 j 1 w ('own',)   -> INFEASIBLE 7.7s\nnoise\nI 1 j 1 -> INFEASIBLE 1.4s\n")
-    assert old == ["I 0 j 1 w ('own',)   -> INFEASIBLE", "I 1 j 1 -> INFEASIBLE"]
+    old = mod.normalise("I 0 j 1 w ('own',)   -> INFEASIBLE 7.7s\n\nI 1 j 1 -> INFEASIBLE 1.4s\n"
+                        "Counter({('I', 'INFEASIBLE'): 2})\n")
+    assert old == ["I 0 j 1 w ('own',)   -> INFEASIBLE", "I 1 j 1 -> INFEASIBLE",
+                   "Counter({('I', 'INFEASIBLE'): 2})"]
+    assert mod.verdicts(old) == 2
     assert mod.compare(old, mod.normalise("I 0 j 1 w ('own',)   -> INFEASIBLE 99.0s\n"
-                                          "I 1 j 1 -> INFEASIBLE 0.2s\n")) == []
-    clean = mod.normalise("I 0 j 1 w ('own',)   -> INFEASIBLE 1s\nI 1 j 1 -> CLEAN 3.0s\n")
+                                          "I 1 j 1 -> INFEASIBLE 0.2s\n"
+                                          "Counter({('I', 'INFEASIBLE'): 2})\n")) == []
+    clean = mod.normalise("I 0 j 1 w ('own',)   -> INFEASIBLE 1s\nI 1 j 1 -> CLEAN 3.0s\n"
+                          "Counter({('I', 'INFEASIBLE'): 1, ('I', 'CLEAN'): 1})\n")
     problems = mod.compare(old, clean)
     assert any(p.startswith("not refuted here") for p in problems)
+    assert any(p.startswith("summary with another verdict") for p in problems)
     assert any(p.startswith("in the committed log only") for p in problems)
-    missing = mod.compare(old, old[:1])
-    assert missing == ["in the committed log only: I 1 j 1 -> INFEASIBLE"]
+    crashed = mod.compare(old, mod.normalise("ModuleNotFoundError: No module named 'pynauty'\n"))
+    assert crashed[0].startswith("neither a verdict nor a summary")
+    assert len([p for p in crashed if p.startswith("in the committed log only")]) == 3
     req = mod.read_request()
     assert req["what"] == "k2-final4"
     assert len(req["bkdb_ref"]) == 40
