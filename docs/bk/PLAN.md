@@ -109,6 +109,12 @@ against a named Lean lemma of A5.
 1. Done 20 December (UTC): the Mozhan library under the axiom gate; the K2 computation
    reproduced on GitHub runners (120 + 102 verdict lines identical to the committed logs);
    the branch merged into `main`; the session pushes to both repositories itself.
-2. A1, the transfer audit.
-3. A2 specification frozen as a document that an implementer can work from without the engine.
-4. Brooks for Δ ≤ 3 stated in Lean; first hunt.
+2. Done 20 December (UTC), in a weaker form than A2 asks: a second implementation of the K2
+   computation by an agent that had the documents and not the code; all cases refuted in
+   its model; case lists compared, none missing. No CNF, no checked proofs, not blind,
+   unread (`bkdb/research/swap/agents/implementer/`).
+3. Done 20 December (UTC): pattern I of the K2 lemma by hand, pattern III in part
+   (`bkdb/docs/K2_HAND.md`). Next: pattern II by hand (`BOOK.md` §7.5). If it goes
+   through, A2 with certificates is no longer needed for the K2 lemma.
+4. A1, the transfer audit.
+5. Brooks for Δ ≤ 3 stated in Lean; first hunt.

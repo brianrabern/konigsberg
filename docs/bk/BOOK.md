@@ -44,14 +44,15 @@ Let G be 9-critical with Δ = 9 and ω ≤ 5. Take a (3,3,2) partition of G minu
 | 1 | **Rigidity.** If the hole has exactly 3 (resp. 2) neighbours in a part, they form with it a K4 (resp. an odd cycle) that is a whole component; any vertex of it can be made the hole | published (Mozhan, Cranston–Rabern); the exchange half is Lean-checked here |
 | 2 | **Terminal.** If the hole's component has a vertex that has not moved, it can move, or G has a K6 or a reducible K3 ∨ P4 | short table; argued |
 | 3 | **Parity.** A component in which every vertex has moved contains two K4-mates, adjacent | Book quality already |
-| 4 | **Returning mate.** If e and n are K4-mates and e has entered the bipartite part, n never enters e's component | **not Book quality**: four propositions for paths on ≥ 4 vertices, 189 computed cases for K2 |
+| 4 | **Returning mate.** If e and n are K4-mates and e has entered the bipartite part, n never enters e's component | **not Book quality**: four propositions for paths on ≥ 4 vertices; for K2, 189 computed cases, now confirmed by a second implementation, and about half of them replaced by a page of hand argument ending in explicit K6s (§7) |
 | 5 | Steps 2–4: the hole moves for ever, but each vertex moves once | immediate |
 
 A Book proof is steps 1, 2, 3, 5 as they are, plus a one-page proof of step 4.
 
 ## 4. Where a short proof of step 4 should come from
 
-Three leads, none carried out.
+Three leads from the first pass. The first was tested and fails (§7.1); the fourth, found
+while testing it, is the one that works so far (§7.3).
 
 * **One statement for all lengths.** A K2 club is a path club with L = 2. The hand proof
   for L ≥ 4 uses inner vertices of the path, which a K2 does not have; that is the only
@@ -93,8 +94,94 @@ What the work adds to his picture:
 
 ## 6. Tests that would find the short proof or kill the idea
 
+State on 20 December: test 1 done, negative (§7.1). Test 2 done in the form of an ablation
+(§7.2). Test 3 not done. New tests in §7.5.
+
 1. State step 4 for L = 2 and try the hand proof of Propositions D, E, F with "inner
    vertex" replaced by the twin swap. If it goes through, the 189 cases are redundant.
 2. Run the engine on step 4 as one scenario family (mate returns, any L), not as club
    exhaustion. If it is refuted at round 0 by the facts alone, the facts used are the proof.
 3. Redo insight 4 in Rabern's potential and see whether the tie closes with insight 1.
+
+## 7. Second pass (19–20 December): the K2 case is a statement about joins
+
+Sources: `bkdb/docs/K2_HAND.md` (the hand arguments), `bkdb/research/swap/hist/K2X.md` §12
+(the computations), `bkdb/research/swap/agents/implementer/REPORT.md` (the second
+implementation). Labels as everywhere: *argued* = by the author, unread; *computed* = one
+run of one program unless said otherwise.
+
+### 7.1 The path proof does not transfer (negative, argued)
+
+On a cycle of length ≥ 5 the two-for-two swap of Lemma G (two mates into the bipartite
+part, the two ends of the leftover out) lowers the number of edges inside parts by one.
+On a triangle it changes nothing: it is a tie. The exchange of Proposition D loses three
+edges instead of four. So for a K2 club the potential never decides; a tie only produces
+another minimum partition. **Long cycles die by the potential; triangles only tie, and
+die by K6.** That is why ω ≤ 5 is not used for path clubs and is used for K2 clubs.
+
+### 7.2 What carries the computation (computed)
+
+| | cases |
+|---|---|
+| all club-local cases | 189 |
+| refuted by Lemma 4, Lemma 6(a) and the counts alone, no clique hypothesis in the solver | 151 |
+| more with "no K6" only | 27 |
+| more with the catalogue of reducible graphs | 4 |
+| need an exchange or a virtual move | 7 |
+
+A second implementation, written by an agent from the documents without the code, refutes
+every case of its own list without the catalogue and without exchange search; its case
+list, compared by program, has no case that the first list lacks. Neither model has been
+read by a person.
+
+### 7.3 The mechanism (argued)
+
+Three tools do the work, all static and all already checked in Lean as statements about
+colourings and exchanges:
+
+* **Views.** Any vertex of the hole's K4 or triangle can be made the hole.
+* **No slack.** A view in a triangle has 2 neighbours in the bipartite part and at most 4
+  in each 3-part; with exactly 3 they form a K3 that is a whole component.
+* **Joining** (Lemma 6(a)). A view with at most two neighbours in a 3-part outside a K3
+  whole component is adjacent to all of that K3.
+
+**Lemma K.** If two adjacent vertices e, e′ are in the triangle at two moments, and a
+club {v, x, y} receives one arrival v′ in between (y leaves), and each of e, e′ is
+adjacent to v and v′, then {e, e′} ∨ {v, x, y, v′} is a K6. Proof: Joining at the later
+moment gives x, Joining at the earlier one gives y.
+
+With these: **if the first two entrants of a K2 club are mates, G has a K6** (Proposition
+I, five short cases by where a and b go; 36 of the 189 cases). **If the last two are mates
+and their club was not active since the first triangle, {e1, b} ∨ (their K4) is a K6**
+(Proposition III, six lines). Every K6 found is *a K2 component of the bipartite part
+joined to a K4 of a 3-part*: the K4 that sends the next entrant, or the K4 that a or b
+makes when it lands.
+
+Not done by hand: mates first and third (pattern II, 73 cases), and one sub-family of
+pattern III.
+
+### 7.4 How Landon Rabern would see it now
+
+It is his subject: joins. The proof of Cranston–Rabern's big-clique theorem builds the
+clique by showing two clubs are joined; here the second club is a K2 in the bipartite
+part and the clique is K2 ∨ K4. The contradiction for a K2 club is never a recolouring
+and never a reducible configuration; it is the clique itself. Two of his static lemmas
+sit next to it and are not needed so far: a K4 has at most three common neighbours
+(his join lemma: K4 ∨ E4 is d1-choosable), and a triangle has at most five (computed
+from the catalogue). What he would learn: with the bipartite part taken maximum first,
+the no-slack count 3 + 4 + 2 does for a 2-part what r ≥ 3 did for him, case by case.
+What he would ask: for one lemma that says "a K2 component is joined to the K4 that
+feeds it" without cases. We do not have it.
+
+### 7.5 Next tests
+
+1. Pattern II by hand with the same three tools. The mates e1, e3 are not consecutive, so
+   Lemma K needs a pair other than {e1, e2}; candidates are {e1, b} at T1, T2 and
+   {e1, e2} at T2, T3 with the club of the stranger e2.
+2. Pattern III, the open sub-family (the mates' club active once between the first
+   triangle and its first send, b to the other part): a K5 {e1, b, e2, e3, c} is already
+   there; find its sixth vertex or the count that fails.
+3. Proposition I without the third entry: "two mates never enter a K2 club one after the
+   other". The second implementation says this holds in the five cases it tried.
+4. Then steps 1, 2, 3, 5 plus Propositions I, II, III would be a proof of K6 with no
+   computation in the K2 case. Path clubs keep their four propositions.
