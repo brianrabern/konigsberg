@@ -170,3 +170,51 @@ lean_name = "Konigsberg.Areas.Coloring.Mozhan.lemma_S_simpleGraph"
 status = "formalized"
 axioms = ["propext", "Classical.choice", "Quot.sound"]
 verified_at = "77a8e6be6e77ddcfef084a34a5cafe701232ed44"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.Good.join"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "6321ec9497f386f73b6da81b0679017dd5cd5024"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.Good.pair"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "6321ec9497f386f73b6da81b0679017dd5cd5024"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.Hist.lemma_S"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "6321ec9497f386f73b6da81b0679017dd5cd5024"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.Hist.lemma_S_consec"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "6321ec9497f386f73b6da81b0679017dd5cd5024"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.Hist.lemma_S'"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "6321ec9497f386f73b6da81b0679017dd5cd5024"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.Hist.lemma_X"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "6321ec9497f386f73b6da81b0679017dd5cd5024"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.Hist.lemma_K"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "6321ec9497f386f73b6da81b0679017dd5cd5024"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.Hist.prop_III"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "6321ec9497f386f73b6da81b0679017dd5cd5024"

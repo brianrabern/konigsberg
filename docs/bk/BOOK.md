@@ -425,3 +425,24 @@ the pinned toolchain, mathlib and the live axiom gate). **This is not a Lean pro
   sequence, Lemma 4 under size-first, and the case analysis of `K2_HAND.md` §2–§3c.
 * The witness lemma compiled as the note states it: no hypothesis had to be added
   beyond what the hand proof uses (four views, eleven adjacencies).
+
+## 14. Lean: the move sequence as a structure (2026-12-20, later)
+
+`formal/Konigsberg/Areas/Coloring/Mozhan/History.lean`. **Still not a Lean proof of K6 at Δ = 9
+or of the K2 lemma.** One more layer, and the first that speaks about time.
+
+* `Hist adj`: a move sequence of length N. At each time every vertex has a part and there is
+  an active component; at each step one vertex of the active component changes part and
+  nothing else does. The inputs of the notes are fields: the active component is a whole
+  component and a clique in a 3-part (Lemma 4); (V); (C) at most four neighbours in another
+  3-part; the profile (3,4,2) when a K4 sends into the bipartite part.
+* Proved from it, with no view among the hypotheses: departure (`club_after`: a K4 minus the
+  vertex that moves is a K3 whole component at the next time), entry, **Lemma S**, Lemma S
+  for consecutive mates (hypotheses: the two K4s, the two moves, g never moved, the K2
+  component entered), Lemma S′, Lemma X = X2, Lemma K, Proposition III with its binding step.
+* `HistorySanity.lean`: a three-move sequence in K9 satisfies every field and the hypotheses
+  of Lemma S. So the structure is consistent.
+* What this buys: the hand argument's language (times, parts, components, who has moved)
+  now exists in Lean, and five of its K6s are derived in it. What it does not: the fields
+  are assumed, and the ledger cases of `K2_HAND.md` §2–§3c, appendices A, A′, B,
+  Proposition L9 and Theorem T′ are not written in it.
