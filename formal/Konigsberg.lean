@@ -13,6 +13,8 @@ import Konigsberg.Areas.Coloring.Lemmas
 import Konigsberg.Areas.Coloring.Mozhan.Exchange
 import Konigsberg.Areas.Coloring.Mozhan.Witness
 import Konigsberg.Areas.Coloring.Mozhan.WitnessSanity
+import Konigsberg.Areas.Coloring.Mozhan.History
+import Konigsberg.Areas.Coloring.Mozhan.HistorySanity
 import Konigsberg.Areas.Coloring.Mozhan.Proofs
 import Konigsberg.Literature
 
