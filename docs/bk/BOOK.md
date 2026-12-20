@@ -390,3 +390,20 @@ of the papers, not from a line-by-line reading).
 * **Checked against the sources.** Rabern's partition theorem (arXiv 1202.5855, Theorem
   2.1) outcome (1) gives a K6 as `K6_REDUCTION.md` §3 says; K3 ∨ P4 and K4 ∨ E4 are
   d1-choosable (recomputed by Alon–Tarsi), as used in the terminal analysis.
+
+## 12. Correctness check (2026-12-20)
+
+Source: `bkdb/docs/STATUS.md` (last entry), `bkdb/research/swap/agents/referee/REPORT8_K2HAND.md`.
+
+* An agent that did not write the notes read the K2 hand argument (`K2_HAND.md` §1a–§3c)
+  and the new parts of `SENDER.md` line by line: no mathematical error, no missing case;
+  every claimed K6 has its 15 edges listed with reasons.
+* The author re-read the same sections in a fresh context: no error; three one-line
+  justifications that the text lacked were added.
+* Repaired: four wording errors, three presentation gaps, and one over-statement. The
+  statement of §9 about the sender must be read with the qualifier **"as the first bad
+  event"**: for a K2 club whose first two entrants are mates, the argument uses the third
+  entry, so a double send into a K2 club that is never entered again is not excluded.
+* Not re-checked in this round: Lemma 4 under size-first, existence of a rule-following
+  sequence, Proposition L9, Theorem T′ (earlier agent rounds only).
+* Standing: argued; two model readings and two engines agree; read by no person.
