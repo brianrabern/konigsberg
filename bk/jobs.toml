@@ -1,0 +1,38 @@
+# Long computations that `make bk-job JOB=<name>` runs, one at a time, in the
+# foreground of your terminal. Each writes outbox/job-<name>-<time>.log.
+# cwd may start with $BK_RUN (default ~/bk_run). If cwd has a .venv, its
+# python is used. Read the cmd before you run a job you have not run before.
+
+[[job]]
+name = "bkdb-env"
+about = "one-time: python environment for the bkdb jobs (OR-tools, networkx, z3)"
+cwd = "$BK_RUN/bkdb"
+needs = "Clone bkdb first: git clone https://github.com/brianrabern/bkdb ~/bk_run/bkdb"
+cmd = ["bash", "-c", "uv venv .venv && uv pip install --python .venv/bin/python ortools networkx z3-solver"]
+
+[[job]]
+name = "bkdb-verify"
+about = "ledger, rebuild, AT certificates (sample), unit tests; a few minutes"
+cwd = "$BK_RUN/bkdb"
+cmd = ["bash", "scripts/verify.sh"]
+
+[[job]]
+name = "clause-selftest"
+about = "differential test of the engine's clauses against true configurations; minutes"
+cwd = "$BK_RUN/bkdb/research/swap/hist/clause_selftest"
+cmd = ["bash", "-c", "g++ -O2 -o enum enum.cpp && python3 drive.py 70000 2000 900 mac"]
+timeout_h = 2
+
+[[job]]
+name = "k2-rerun-A"
+about = "K2 club computation, stream A (patterns I and III); hours on 1 core"
+cwd = "$BK_RUN/bkdb"
+cmd = ["bash", "-c", "bash research/swap/hist/k2x_final4.sh A; grep -c INFEASIBLE research/swap/hist/logs/k2x_final4_A.log; grep -v INFEASIBLE research/swap/hist/logs/k2x_final4_A.log | head -20"]
+timeout_h = 24
+
+[[job]]
+name = "k2-rerun-B"
+about = "K2 club computation, stream B (pattern II); hours on 1 core"
+cwd = "$BK_RUN/bkdb"
+cmd = ["bash", "-c", "bash research/swap/hist/k2x_final4.sh B; grep -c INFEASIBLE research/swap/hist/logs/k2x_final4_B.log; grep -v INFEASIBLE research/swap/hist/logs/k2x_final4_B.log | head -20"]
+timeout_h = 24

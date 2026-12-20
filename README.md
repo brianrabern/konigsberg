@@ -7,6 +7,16 @@ are established; model prose is commentary.
 The standing target is the Borodin–Kostochka conjecture (χ ≤ max{Δ−1, ω} for
 Δ ≥ 9). Graph coloring is the first vertical.
 
+## K6 at Δ = 9 (the live line of attack)
+
+The current work on BK is not the discharging campaign below. It is a
+Mozhan-partition argument for ω ≥ 6 at χ = Δ = 9, stated here as
+`Literature/Coloring/BK_K6AtNine` and worked out in the `bkdb` repository.
+Nothing in it is proved. [`docs/bk/HELP.md`](docs/bk/HELP.md) has the state of
+each step and the relay (`make bk`) that builds what a remote collaborator
+sends and reports back; [`docs/bk/READING.md`](docs/bk/READING.md) is the
+reading queue.
+
 ## Modes
 
 Same REPL, same ledger. What changes is when the loop stops.

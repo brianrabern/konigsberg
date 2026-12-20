@@ -1,4 +1,5 @@
-.PHONY: gates test lint sync deps setup lean-setup lean-smoke axioms-lean campaign preflight watch
+.PHONY: gates test lint sync deps setup lean-setup lean-smoke axioms-lean campaign preflight watch \
+	bk bk-doctor bk-pull bk-check bk-job bk-status bk-push
 
 sync:        ## install python packages (editable)
 	uv sync
@@ -44,3 +45,28 @@ watch:  ## live progress dashboard for the running hunt (read-only; ARGS=... to 
 preflight:  ## lake build + trust gates before an unbounded --forever soak
 	cd formal && lake build
 	$(MAKE) gates
+
+# --- BK relay (docs/bk/HELP.md): build what a remote collaborator sends, report back.
+# Hand-run only: nothing here watches a folder or pushes by itself.
+BK = python3 scripts/bk_relay.py
+
+bk-doctor:   ## what is installed, what is missing, how to fix it
+	$(BK) doctor
+
+bk:          ## pull the newest inbox bundle, build, write ~/bk_run/outbox/latest.md
+	$(BK) round $(ARGS)
+
+bk-pull:     ## show + fast-forward the newest inbox bundle (no build)
+	$(BK) pull
+
+bk-check:    ## lake build + bk/scratch + gates on the current checkout; write the report
+	$(BK) check $(ARGS)
+
+bk-job:      ## run a named computation from bk/jobs.toml (JOB=name; no JOB lists them)
+	uv run python scripts/bk_relay.py job $(JOB)
+
+bk-status:   ## inbox, outbox, current branch
+	$(BK) status
+
+bk-push:     ## push the current branch to origin (CI then builds it too)
+	git push -u origin $$(git rev-parse --abbrev-ref HEAD)

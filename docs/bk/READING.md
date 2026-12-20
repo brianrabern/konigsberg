@@ -1,0 +1,26 @@
+# Reading queue for the K6 chain
+
+One unit at a time, smallest first. Paths are in `bkdb` at commit `f6f21d4`
+(`~/bk_run/bkdb`). Each unit says what a "yes" covers. Write the verdict in the
+last column (`yes`, `no: <where it breaks>`, or `unclear: <what>`), with your
+initials and the date, and commit; it comes back with the next `make bk-check`.
+
+A "yes" from you moves a unit from *argued* to *read by one person*. It does not
+make the chain proved: units 5 to 8 are long, and step 3 is a computation.
+
+| # | Unit | Where | Length | A "yes" means | Verdict |
+|---|---|---|---|---|---|
+| 1 | Lemma 6(a): the Lean statement says what the paper's lemma says | `lean/BK/Lemma6a.lean`, theorem `lemma_6a`; prose in `research/swap/hist/K2X.md` §9(f) | 15 lines of statement | the hypotheses are the paper's (triangle is a whole component of a 3-part; at most two other neighbours of u in that part; G not 8-colourable) and nothing is assumed silently. The proof itself is machine-checked | |
+| 2 | Virtual moves | `K2X.md` §9(g), first paragraph | 8 lines | swapping the uncoloured vertex with a vertex of a joined K3 component keeps sizes and σ, so partition-level facts hold in the new partition; history facts are not claimed | |
+| 3 | The K2 case list is complete | `K2X.md` §1 | 25 lines | every way a K2 club can be entered three times falls under patterns I, II, III and the 189 listed cases | |
+| 4 | Shared exit club, C in the 3-part e1 did not come from (cases I 8, II 13, II 62): steps (1) to (5) | `K2X.md` §9(j), paragraph "By hand, for C in the 3-part that e1 did not come from" | 12 dense lines | (1) fixes e1's nine neighbours; (2) {a, b, c1, c2, c3} is a K5; (3), (4) give a K6 with e1 when C is not active a third time; (5) when it is, the arrival x must be a mate of e1, impossible in I 8 and II 13. The sub-case x = g2 of II 62 is **not** covered: computation only | |
+| 5 | Case II 17 by hand, steps (i) to (vi) | `K2X.md` §9(j), from "For C in e1's own part (II 17)" | 20 dense lines | each step follows from the ones before, Lemma 4, Lemma 5(a) in component form and Lemma 6(a); (vi) makes b adjacent to g2, which is not among b's nine neighbours | |
+| 6 | The reduction to Lemma 9′ | `docs/K6_REDUCTION.md` §2 to §6 | 100 lines | Steps 1 to 3 give K6 from "no club is the first to be exhausted" | |
+| 7 | Proposition L9 (3-part clubs) | `docs/LEMMA9_AUDIT.md` §3 to §5 | 70 lines | the fourth activation of a 3-part club is not the first bad event, for each kind of partner; the rules can be followed together | |
+| 8 | Theorem T′ (path clubs) | `research/swap/hist/CANONICAL.md` §1 to §4, §8, §10 to §12, §14 | 300 lines | under canonical exit with rule C′ a path club is not the first to be exhausted | |
+
+Units 1 to 5 are an afternoon. Units 6 to 8 are working notes, not a paper: if
+they read badly, say so and a paper-style version will replace them here.
+
+What reading cannot settle: the 189-case computation (unit 3 only covers the
+list). That needs a second implementation or a formal proof.
