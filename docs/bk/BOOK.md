@@ -44,10 +44,11 @@ Let G be 9-critical with Δ = 9 and ω ≤ 5. Take a (3,3,2) partition of G minu
 | 1 | **Rigidity.** If the hole has exactly 3 (resp. 2) neighbours in a part, they form with it a K4 (resp. an odd cycle) that is a whole component; any vertex of it can be made the hole | published (Mozhan, Cranston–Rabern); the exchange half is Lean-checked here |
 | 2 | **Terminal.** If the hole's component has a vertex that has not moved, it can move, or G has a K6 or a reducible K3 ∨ P4 | short table; argued |
 | 3 | **Parity.** A component in which every vertex has moved contains two K4-mates, adjacent | Book quality already |
-| 4 | **Returning mate.** If e and n are K4-mates and e has entered the bipartite part, n never enters e's component | **not Book quality**: four propositions for paths on ≥ 4 vertices; for K2, 189 computed cases, now confirmed by a second implementation, and 149 of them replaced by hand argument around one six-line lemma (§8); 40 cases of one family still rest on the computation |
+| 4a | **Witness.** If R sends a second member n into a component of the bipartite part that already holds its mate e, then n is the only vertex of that K4 that has never moved | one lemma for all lengths (§9): six lines and a K6 for K2 clubs (Lemma S), an exchange for paths (Proposition D) |
+| 4b | **Extremal club.** So R is at its third activation and has made three sends, e, n and one more, before e or between e and n. Neither order is possible | **not Book quality**: Propositions E, F for paths; about three pages of ledger cases for K2 clubs (all argued by hand now, unread; the 189-case computation is a check) |
 | 5 | Steps 2–4: the hole moves for ever, but each vertex moves once | immediate |
 
-A Book proof is steps 1, 2, 3, 5 as they are, plus a one-page proof of step 4.
+A Book proof is steps 1, 2, 3, 4a, 5 as they are, plus a one-page proof of step 4b.
 
 ## 4. Where a short proof of step 4 should come from
 
@@ -267,3 +268,73 @@ We have not tried.
 2. Lemma S for path clubs.
 3. A person reads `K2_HAND.md` §1 and §1a (40 lines). That is now the shortest path to a
    checked piece of this proof.
+
+## 9. The bottom (20 December, night)
+
+Source: `bkdb/docs/K2_HAND.md` (all sections), `bkdb/research/swap/hist/CANONICAL.md` §10.
+Everything argued, nothing read by a person.
+
+### 9.1 The K2 lemma has a hand argument for every case
+
+The last family (mates first and third, their club active in between) is done in
+`K2_HAND.md` §3c. So "no K2 club is the first to be exhausted" is argued with no
+computation: the reduction to two mates, Lemma S, and the extremal cases. The extremal
+part is a nested case analysis written in one day; one empty case was already found in
+it once. It is a detailed claim.
+
+### 9.2 The path proof and the K2 proof are the same proof
+
+Lemma S is Proposition D of the path-club proof at length 2. Both say: *the mate that
+closes the component is the only unmoved vertex of its K4.* Both start the same way: a
+second unmoved vertex has its two neighbours in the bipartite part in one component, one
+of them is the first mate, so it is adjacent to the other end; then Lemma 6(a) joins the
+ends to the K4. On a path the two ends are not adjacent and Proposition D needs an
+exchange to finish. On a K2 they are adjacent and the six vertices are a K6. The
+"transfer test" of §7.1 failed because it transferred the exchange, which is the part
+that differs, instead of the first two steps, which are the part in common.
+
+| | paths on ≥ 4 vertices | K2 clubs | 3-part clubs (Cranston–Rabern) |
+|---|---|---|---|
+| two mates sent by one club R | Parity; they are the first and the last entrant | three entrants, two parts | three sends, two parts |
+| witness case: R at its second activation | Proposition D (exchange) | Lemma S (K6) | Claims 1 to 5 use a later activation instead |
+| extremal: R at its third activation, third send before the first mate | Proposition E | X1: Propositions I, III, §3b | Lemma 9 itself is the bound |
+| extremal: third send between the mates | Proposition F | X2: §2, §3, §3c | |
+
+So the theorem "no club is the first to be exhausted" is one statement about the
+*sender*, for every kind of club:
+
+> **A 3-part club never sends two of its original members into the same club.**
+
+Exhaustion of any club forces this (pigeonhole or parity), and Cranston–Rabern's Lemma
+9, Theorem T′ and the K2 lemma are its three cases by the kind of receiver.
+
+### 9.3 What is Book quality and what is not
+
+* Book quality: the statement above; the reduction to it; the witness lemma (4a).
+* Not: the extremal club (4b). There R has spent a send somewhere else, and the proofs
+  follow that third vertex case by case. For K2 clubs every case ends in a join of one
+  of three shapes: a K2 component with a K4, a triangle of the bipartite part with a K3
+  club, or three vertices of R's K4 with a K3 club of the other 3-part that has traded
+  two vertices with R (Lemmas X, X2).
+
+**The remaining question, stated exactly.** Let R be at its third activation when it
+sends the second mate n after e, with third send x. Prove in one argument, for K2 clubs
+and paths together, that this is impossible. The cases suggest what the argument is
+about: with no slack, R's three arrivals and x must be found among the four neighbours
+of e in the other 3-part, and two of them land in one club there.
+
+### 9.4 Lessons added
+
+6. **The failed test was the right test done wrong.** "Does the path proof transfer?"
+   was answered no after trying its last step. Its first step transferred verbatim and
+   was the key.
+7. **Extremal cases recur.** Path survivors on 11 December, the K2 remainder now,
+   Lemma 9's bound: every hard case in this project is a club at its last activation.
+   That is where a Book proof has to work.
+
+### 9.5 Next
+
+1. A person reads `K2_HAND.md` §1, §1a (40 lines), then the rest.
+2. One proof of 4b for both kinds of club (§9.3).
+3. Rewrite Theorem T′ in this shape (Parity → witness → extremal), which should shorten
+   it and makes the K6 proof one argument with three receivers.

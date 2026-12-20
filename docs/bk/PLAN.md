@@ -115,8 +115,8 @@ against a named Lean lemma of A5.
    unread (`bkdb/research/swap/agents/implementer/`).
 3. Done 20 December (UTC): pattern I of the K2 lemma by hand, pattern III in part
    (`bkdb/docs/K2_HAND.md`). Later the same day: Lemma S, pattern III
-   completely, pattern II in part; 149 of 189 cases (`BOOK.md` §8). Next: the 40 open cases
-   (pattern II, the mates' club active between its two sends). If they go through, A2 with
-   certificates is no longer needed for the K2 lemma.
+   completely, pattern II in part; then every case (`BOOK.md` §8, §9). The K2 lemma now
+   has a hand argument with no computation; it needs a reader, not certificates. The path
+   proof and the K2 proof have the same shape (Parity, witness, extremal club).
 4. A1, the transfer audit.
 5. Brooks for Δ ≤ 3 stated in Lean; first hunt.
