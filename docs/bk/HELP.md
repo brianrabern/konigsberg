@@ -17,7 +17,7 @@ Target: G 9-critical, Δ = 9, ω ≤ 5 gives a contradiction. In Lean:
 | 0b | First statements that use minimality: an exchange keeps a size-first minimum (so does the virtual move); no exchange lowers σ; degree bounds next to the uncoloured vertex; every vertex of a 3-part has two neighbours in the bipartite part | **Lean-checked** with the pinned toolchain (CI on commit `ea47e04`, 20 Dec 2026). Minimality is stated by injections; Lemma 4 is an input | here: `Areas/Coloring/Mozhan`; `bkdb/lean/BK/Exchange.lean` |
 | 1 | K6 follows if no club is the first to be exhausted in a rule-following move sequence (Lemma 9′) | argued | `docs/K6_REDUCTION.md` |
 | 2 | 3-part clubs are not the first (Proposition L9) | argued; read by one referee agent | `docs/LEMMA9_AUDIT.md` |
-| 3 | K2 clubs are not the first: 189 club-local cases | case list argued; 189 of 189 refuted by computation after four clause errors were found and fixed; a second implementation (an agent's) agrees; 103 of the cases also done by hand, each ending in a named K6 (argued, unread) | `research/swap/hist/K2X.md`, `docs/K2_HAND.md` |
+| 3 | K2 clubs are not the first: 189 club-local cases | case list argued; 189 of 189 refuted by computation after four clause errors were found and fixed; a second implementation (an agent's) agrees; 149 of the cases also done by hand around one lemma (Lemma S), each ending in a named K6 or a count contradiction (argued, unread); 40 cases of one family rest on the computation only | `research/swap/hist/K2X.md`, `docs/K2_HAND.md` |
 | 4 | Path clubs are not the first (Theorem T′) | argued; read by two referee agents | `research/swap/hist/CANONICAL.md` |
 
 Taken as given: Rabern's catalogue of reducible configurations. Not done: any

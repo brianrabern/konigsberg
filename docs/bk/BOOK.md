@@ -44,7 +44,7 @@ Let G be 9-critical with Δ = 9 and ω ≤ 5. Take a (3,3,2) partition of G minu
 | 1 | **Rigidity.** If the hole has exactly 3 (resp. 2) neighbours in a part, they form with it a K4 (resp. an odd cycle) that is a whole component; any vertex of it can be made the hole | published (Mozhan, Cranston–Rabern); the exchange half is Lean-checked here |
 | 2 | **Terminal.** If the hole's component has a vertex that has not moved, it can move, or G has a K6 or a reducible K3 ∨ P4 | short table; argued |
 | 3 | **Parity.** A component in which every vertex has moved contains two K4-mates, adjacent | Book quality already |
-| 4 | **Returning mate.** If e and n are K4-mates and e has entered the bipartite part, n never enters e's component | **not Book quality**: four propositions for paths on ≥ 4 vertices; for K2, 189 computed cases, now confirmed by a second implementation, and about half of them replaced by a page of hand argument ending in explicit K6s (§7) |
+| 4 | **Returning mate.** If e and n are K4-mates and e has entered the bipartite part, n never enters e's component | **not Book quality**: four propositions for paths on ≥ 4 vertices; for K2, 189 computed cases, now confirmed by a second implementation, and 149 of them replaced by hand argument around one six-line lemma (§8); 40 cases of one family still rest on the computation |
 | 5 | Steps 2–4: the hole moves for ever, but each vertex moves once | immediate |
 
 A Book proof is steps 1, 2, 3, 5 as they are, plus a one-page proof of step 4.
@@ -186,3 +186,84 @@ feeds it" without cases. We do not have it.
    other". The second implementation says this holds in the five cases it tried.
 4. Then steps 1, 2, 3, 5 plus Propositions I, II, III would be a proof of K6 with no
    computation in the K2 case. Path clubs keep their four propositions.
+
+## 8. The key insight (20 December, evening)
+
+Source: `bkdb/docs/K2_HAND.md` §1a, §3a to §3c. Argued, unread; Lemma S was tested for
+consistency against the second implementation and not refuted in any of 78 cases.
+
+### 8.1 The insight
+
+**Count the entrants, not the exits, and look at the club that sends two of them.**
+
+Cranston–Rabern's Lemma 9 counts the sends of a club and needs three of them to find two
+that go to the same place. A K2 club is exhausted after two sends: one short. That one
+missing send is the whole difficulty of Δ = 9. But the same club has three *entrants*
+from two 3-parts, so two of them are K4-mates, sent by one club R. The K2 lemma is a
+statement about R: no club sends two of its members into the same K2 club.
+
+**Lemma S (the witness).** When R sends the second mate n into the K2 component {e, v},
+let g be any other member of that K4 that has never moved. Then {e, v} ∨ (that K4) is a K6.
+
+Proof, complete: g is adjacent to e (they were in R together). g is unmoved in a K4 that
+sends into the bipartite part, so its two neighbours there lie in one component; one is e,
+so the other is v. Now v has two neighbours n, g in R's K3, at a moment between the two
+sends when v is in the triangle, so v is adjacent to the third; and after n has entered,
+v and e each have two neighbours in what is left of the K4, so each is adjacent to the
+arrival. ∎
+
+No exits, no coincidences, no patterns: the three things that made 189 cases.
+
+### 8.2 What is left after it
+
+If there is no witness, n is the only unmoved vertex of its K4: R is at its third
+activation. That is the extremal case of Lemma 9, the same place where every path-club
+survivor sat on 11 December. There R has made three sends, the two mates and one more
+vertex x, before the first mate (X1) or between the two (X2).
+
+| Mates enter | X1 | X2 |
+|---|---|---|
+| 1st and 2nd (pattern I) | by hand | by hand |
+| 2nd and 3rd (pattern III) | by hand | by hand |
+| 1st and 3rd (pattern II) | by hand | exits (0,1) and "a or b is the arrival in between" by hand; **the rest open: 40 of the 189 computed cases** |
+
+The hand arguments in the extremal case use one more idea, **the ledger**: a vertex that
+sits in three successive triangles has exactly 2 + 3 + 4 neighbours each time, so every
+move of a neighbour must be paid for by another, and a side with exactly 3 is a club.
+Two lemmas came out of it: Lemma X (the departed vertex x and the next arrival in one
+club give a K6) and Lemma S′ (two witnesses at the first send give Z ∨ K4).
+
+### 8.3 Lessons
+
+1. **The case list was the wrong coordinate system.** 189 cases indexed by exits and
+   coincidences hid a two-way split that needs neither: is R at its second activation or
+   its third.
+2. **The potential decides nothing on a triangle.** Every exchange we tried is a tie.
+   The contradiction is the clique, and the clique comes from Lemma 6(a) twice.
+3. **Pairing is the lemma that reaches across.** "An unmoved vertex of a K4 that must
+   send into the bipartite part has both its neighbours there in one component" turns one
+   known edge into two. Lemma S, Lemma S′ and binding are all this.
+4. **What found it.** Not more search. An ablation (which facts carry the refutations),
+   a second implementation that named the facts differently, and an oracle on it (which
+   edges are forced when "no K6" is removed). The solver was used to ask questions, and
+   the answers were then proved by hand.
+5. **Vacuous cases cost a day's confidence.** One case of the first hand proof was empty;
+   the second implementation's control runs exposed it.
+
+### 8.4 What Landon Rabern would see
+
+Lemma S is his kind of lemma: a local witness, a join, a clique, six lines. He would
+say that the K2 club was never the object; the 3-part club R is, and R is one of his.
+He would not be surprised that the remainder is the extremal club; that is where his own
+Lemma 9 does its work. He would ask whether Lemma S has a version for path clubs (a
+witness at the send of the returning mate), which would replace Propositions D, E, F.
+We have not tried.
+
+### 8.5 Next
+
+1. Pattern II, X2, the three open exit pairs. For (0,0) the ledger already forces: b joins
+   the club of a, one neighbour q of e1 moves into that same club, and g2 joins the club of
+   the other two.
+2. Lemma S for path clubs.
+3. A person reads `K2_HAND.md` §1 and §1a (40 lines). That is now the shortest path to a
+   checked piece of this proof.
