@@ -304,4 +304,10 @@ example : ∃ r w, IsK6 adj9 0 5 1 2 r w :=
       | 1, _ => decide
       | (k + 2), h => exact absurd h (by omega))
 
+/-- The hypotheses of `Hist.sender_idle_or_once` hold for `hist9` (with e = 0, n = 1). -/
+example : True := by
+  have _h := hist9.sender_idle_or_once adj9_symm 0 (by decide) 0 2 (by decide) (by decide) 0 1
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  trivial
+
 end Konigsberg.Areas.Coloring.Mozhan

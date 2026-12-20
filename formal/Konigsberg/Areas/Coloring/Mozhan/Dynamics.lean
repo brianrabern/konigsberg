@@ -19,6 +19,10 @@ fields of `Hist` (`History.lean`); nothing is assumed beyond them.
 * `Hist.club_step`
         persistence: a K3 whole component of a 3-part is, one step later, either still one, or the
         new active K4 together with the vertex that has just arrived.
+* `Hist.club_absorb`, `Hist.club_persist`, `Hist.arrival`
+        a club that meets the next active component has just been joined; a club stays a club as
+        long as none of its vertices moves; every active component contains a vertex that does
+        not move from then on (the start vertex, or the vertex that has just moved).
 * `Hist.club_after` (in `History.lean`) is departure.
 -/
 
@@ -261,5 +265,59 @@ theorem Hist.club_step (H : Hist adj) (symm : ∀ x y, adj x y → adj y x) (t :
       have lu : H.loc t u = q := by
         rcases hT with e | e | e <;> rw [e] <;> assumption
       exact hcomp u s lu ls hT hnT huv
+
+/-- A club that contains a vertex of the next active component has just been joined: the new
+active component is the vertex that moved together with the club. -/
+theorem Hist.club_absorb (H : Hist adj) (symm : ∀ x y, adj x y → adj y x) (t : Nat) (ht : t < H.N)
+    (q : Fin 3) (hq2 : q ≠ 2) (x y z : V) (hc : IsClubAt adj (H.loc t) q x y z)
+    (v : V) (hv : v = x ∨ v = y ∨ v = z) (av : H.act (t + 1) v) :
+    H.loc (t + 1) (H.mv t) = q ∧
+      ∀ w, H.act (t + 1) w ↔ (w = H.mv t ∨ w = x ∨ w = y ∨ w = z) := by
+  rcases H.club_step symm t ht q hq2 x y z hc with h | h
+  · exact absurd av (H.club_not_act (t + 1) (Nat.succ_le_of_lt ht) q hq2 x y z h v hv)
+  · exact h
+
+/-- A club stays a club as long as none of its three vertices moves. -/
+theorem Hist.club_persist (H : Hist adj) (symm : ∀ x y, adj x y → adj y x) (q : Fin 3)
+    (hq2 : q ≠ 2) (x y z : V) (s t' : Nat) (ht' : t' ≤ H.N)
+    (hc : IsClubAt adj (H.loc s) q x y z)
+    (hm : ∀ u, s < u → u < t' → H.mv u ≠ x ∧ H.mv u ≠ y ∧ H.mv u ≠ z) :
+    ∀ t, s ≤ t → t < t' → IsClubAt adj (H.loc t) q x y z := by
+  have key : ∀ k, s + k < t' → IsClubAt adj (H.loc (s + k)) q x y z := by
+    intro k
+    induction k with
+    | zero => intro _; exact hc
+    | succ j ih =>
+      intro hj
+      have hj' : s + j < t' := by omega
+      have htN : s + j < H.N := Nat.lt_of_lt_of_le hj' ht'
+      rcases H.club_step symm (s + j) htN q hq2 x y z (ih hj') with h | ⟨_, hK⟩
+      · exact h
+      · exfalso
+        have ht1 : s + j + 1 < H.N := Nat.lt_of_lt_of_le hj ht'
+        obtain ⟨nx, ny, nz⟩ := hm (s + j + 1) (by omega) hj
+        rcases (hK _).1 (H.mv_act (s + j + 1) ht1) with h | h | h | h
+        · have := H.once _ _ ht1 htN h
+          omega
+        · exact nx h
+        · exact ny h
+        · exact nz h
+  intro t hst htt
+  obtain ⟨k, hk⟩ : ∃ k, t = s + k := ⟨t - s, by omega⟩
+  subst hk
+  exact key k htt
+
+/-- At every time the active component contains a vertex that does not move from then on: the
+start vertex at time 0, afterwards the vertex that has just moved. -/
+theorem Hist.arrival (H : Hist adj) (t : Nat) (ht : t ≤ H.N) :
+    ∃ ar, H.act t ar ∧ ∀ u, t ≤ u → u < H.N → H.mv u ≠ ar := by
+  cases t with
+  | zero => exact ⟨H.start, H.start_act, fun u _ hu => H.start_fixed u hu⟩
+  | succ k =>
+    have hk : k < H.N := ht
+    refine ⟨H.mv k, H.mv_next k hk, ?_⟩
+    intro u hku hu h
+    have := H.once u k hu hk h
+    omega
 
 end Konigsberg.Areas.Coloring.Mozhan
