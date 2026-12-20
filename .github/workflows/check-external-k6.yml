@@ -109,8 +109,7 @@ jobs:
           import BK9.HoleK6
           #print axioms BK9.K6Free.colorable_of_cliqueFree_six
           #print axioms BK9.K6Free.colorable_of_cliqueFree_six'
-          #print axioms BK9.K6Free.exists_optimal_K6
-          #print axioms BK9.K6Free.exists_optimal_hole_K6
+          #print axioms BK9.K6Free.exists_optimal_hole_in_K6
           LEAN
           set -o pipefail
           lake build BK9.HoleK6 2>&1 | tail -150
