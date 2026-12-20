@@ -338,3 +338,36 @@ of e in the other 3-part, and two of them land in one club there.
 2. One proof of 4b for both kinds of club (§9.3).
 3. Rewrite Theorem T′ in this shape (Parity → witness → extremal), which should shorten
    it and makes the K6 proof one argument with three receivers.
+
+## 10. Items 2 and 3 of §9.5 (20 December, late night)
+
+Source: `bkdb/docs/SENDER.md`. Argued, unread.
+
+**Item 3, done: Theorem T′ in the shape P → B → W → X.** The path proof and the K2 proof
+are written side by side in the same four steps. The Witness Lemma is stated once for
+every length: its first two steps are common, then a K6 for a K2 and Proposition D's
+exchange for a path. Nothing in T′'s proof was changed; it was restated, and its long
+step (Proposition D, steps 3 to 8) is summarised and cited, not re-derived.
+
+**Item 2, not done: there is still no single proof of the extremal step.** What was found
+instead:
+
+* A calculus on the sender's side that does not look at the receiver. Every vertex of an
+  active K4 is **homed** (exactly three neighbours in the other 3-part: a club it could
+  move to) or **paired** (two neighbours in the bipartite part, the ends of one component).
+  A homed vertex can be moved virtually, which makes the vertices of its home into
+  holes; a paired vertex adjacent to the first mate is adjacent to the other end.
+* **Lemma H6.** In the extremal case the six vertices that are ever in R, three originals
+  and three arrivals, form a K6 as soon as one arrival is homed at the right moment. This
+  holds for every receiver.
+* For K2 receivers this gives exit-free arguments of three or four lines for all of X2
+  when the mates enter one after the other and for part of X1 (Corollary U).
+* **Why it stops there.** The path endings use that the two ends of a path are not
+  adjacent (Lemma H′, Proposition E steps 4 and 5, Proposition F). For a K2 club those
+  statements are false, and the same branches are closed by K6s that involve where the
+  receiver's two vertices went. So the two proofs agree up to the point where the
+  receiver's own shape enters, and differ after it. Whether a statement exists that
+  covers both endings is open; I do not have a candidate.
+
+The Book outline of §3 stands: steps 1, 2, 3, 4a, 5 are short; 4b is three pages for K2
+clubs and two propositions for paths, with a common opening.

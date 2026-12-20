@@ -19,6 +19,7 @@ make the chain proved: units 5 to 8 are long, and step 3 is a computation.
 | 7 | Proposition L9 (3-part clubs) | `docs/LEMMA9_AUDIT.md` §3 to §5 | 70 lines | the fourth activation of a 3-part club is not the first bad event, for each kind of partner; the rules can be followed together | |
 | 8 | Theorem T′ (path clubs) | `research/swap/hist/CANONICAL.md` §1 to §4, §8, §10 to §12, §14 | 300 lines | under canonical exit with rule C′ a path club is not the first to be exhausted | |
 | 9 | K2 clubs by hand. First Lemma S (§1a, twelve lines), then the rest | `bkdb/docs/K2_HAND.md` §1, §1a; then §2 to §3c | 40 lines; then 270 | given the tools listed in its §1, Lemma S holds; then: every K6 claimed is a K6 (check the fifteen edges) and every case is there | |
+| 10 | The three exhaustion lemmas in one shape; the profile calculus and Lemma H6 | `bkdb/docs/SENDER.md` §1 to §4, then §5 | 110 lines; then 60 | the table of §2 is a fair description of the three proofs; Lemmas V, W, H6 and Corollary U follow from the tools | |
 
 Unit 9 is new (20 December) and is the best first read: it is short, it is ordinary graph
 theory, and each case ends in six named vertices.
