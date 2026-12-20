@@ -27,6 +27,7 @@ been K5 since 1977), and it is not a step that repeats. BK itself needs new math
 |---|---|---|
 | Colouring lemmas 5(a), 6(a), degree bounds | Lean-checked | none |
 | Exchanges keep a size-first minimum; virtual move; no σ-lowering exchange; degree bound next to u | Lean-checked (`Areas/Coloring/Mozhan`) | minimality is stated by injections; the definition is unread |
+| Tools (J), Pairing, 6-S(b) for one view; the K6 of Lemmas S, S′, K, X = X2 and D4 from static adjacencies plus views | Lean-checked (`Areas/Coloring/Mozhan/Witness.lean`, 20 December; hypotheses shown satisfiable in `WitnessSanity.lean`) | snapshot form: that the views exist is the unformalised part (move sequence, Lemma 4, the case analysis); statements unread |
 | Lemma 4 (K4 or odd cycle) | published (Cranston–Rabern, Mozhan) | used under the size-first potential, which is argued to change nothing |
 | K6 ⇐ no club is the first to be exhausted | argued, 8 November | untouched since; never refereed |
 | 3-part clubs (Proposition L9) | argued; one referee agent | the referee corrected one bullet twice |

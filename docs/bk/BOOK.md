@@ -407,3 +407,21 @@ Source: `bkdb/docs/STATUS.md` (last entry), `bkdb/research/swap/agents/referee/R
 * Not re-checked in this round: Lemma 4 under size-first, existence of a rule-following
   sequence, Proposition L9, Theorem T′ (earlier agent rounds only).
 * Standing: argued; two model readings and two engines agree; read by no person.
+
+## 13. Lean: the witness layer (2026-12-20)
+
+`formal/Konigsberg/Areas/Coloring/Mozhan/Witness.lean` (core Lean; CI green on `e6922ee` with
+the pinned toolchain, mathlib and the live axiom gate). **This is not a Lean proof of K6 at
+Δ = 9, nor of the K2 lemma.**
+
+* Checked: for one *view* (a vertex left uncoloured, the rest covered by three properly
+  coloured sets) the tools (J), Pairing and 6-S(b); and from static adjacencies plus a few
+  views, the K6 of Lemma S, Lemma S′, Lemma K, Lemma X = X2 and D4.
+  `lemma_S_simpleGraph` (`Proofs.lean`): for a `SimpleGraph` that is not 8-colourable,
+  the hypotheses of Lemma S give `¬ G.CliqueFree 6`.
+* `WitnessSanity.lean`: the hypotheses of the five lemmas hold together in K9, and (J)
+  fails without non-8-colourability. So the lemmas are not true for lack of models.
+* Not checked: that the views exist at the moments the note names. That is the move
+  sequence, Lemma 4 under size-first, and the case analysis of `K2_HAND.md` §2–§3c.
+* The witness lemma compiled as the note states it: no hypothesis had to be added
+  beyond what the hand proof uses (four views, eleven adjacencies).
