@@ -59,3 +59,10 @@ jobs:
         run: make lean-smoke
       - name: axiom whitelist (live #print axioms)
         run: make axioms-lean
+      # Work in progress outside the library (docs/bk/HELP.md): each file in
+      # bk/scratch/ is compiled by itself and gets one "SCRATCH <file>: <verdict>"
+      # line. A scratch file that does not compile is information, not a broken
+      # build, so this step never fails the job.
+      - name: bk scratch (one verdict per file; never fails the job)
+        continue-on-error: true
+        run: python3 scripts/bk_relay.py scratch
