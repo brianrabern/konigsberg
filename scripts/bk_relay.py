@@ -8,7 +8,8 @@ or builds it here and writes a report to an outbox folder (`round`). The
 collaborator reads CI's public log, or the report. Nothing runs unless you run
 it: there is no watcher.
 
-    make bk-ship       pull the newest bundle and push its branch; CI builds it
+    make bk-ship       fast-forward the bundle's branch and push it; CI builds it
+                       (the working tree is not touched)
     make bk-doctor     what is installed, what is missing, how to fix it
     make bk            pull the newest bundle, build here, write the report
     make bk-pull       only show + fast-forward what is in the inbox
@@ -309,41 +310,63 @@ def bundle_heads(bundle: Path) -> list[str]:
     return heads
 
 
-def pull() -> int:
+def receive() -> tuple[Path, str, str] | None:
+    """Verify the newest inbox bundle, fetch it to refs/relay/<branch> and print
+    what is new. Returns (bundle, branch, ref); None if there is nothing usable."""
     inbox().mkdir(parents=True, exist_ok=True)
     bundles = sorted(inbox().glob(BUNDLE_GLOB), key=lambda p: p.stat().st_mtime)
     if not bundles:
         print(f"inbox empty ({inbox()}); nothing to pull.")
-        return 0
+        return None
     bundle = bundles[-1]
-    older = bundles[:-1]
     print(f"bundle: {bundle.name}  ({bundle.stat().st_size} bytes)")
     code, out = git("bundle", "verify", str(bundle))
     if code != 0:
         print("this bundle does not verify against this checkout:\n" + out)
         print("Usually the checkout is behind origin/main: `git fetch origin` and retry.")
-        return 1
+        return None
     heads = bundle_heads(bundle)
     if len(heads) != 1:
         print(f"expected exactly one branch in the bundle, found {heads}; not pulling.")
-        return 1
+        return None
     name = heads[0]
     ref = RELAY_REF + name
     code, out = git("fetch", "--quiet", str(bundle), f"+refs/heads/{name}:{ref}")
     if code != 0:
         print("fetch failed:\n" + out)
-        return 1
+        return None
     have = git("rev-parse", "--verify", "--quiet", f"refs/heads/{name}")[0] == 0
     base = f"refs/heads/{name}" if have else "HEAD"
     print(f"\nincoming on `{name}` (not yet in {base}):")
     print(git("log", "--format=  %h %an: %s", f"{base}..{ref}")[1] or "  (nothing new)")
     print("\nfiles:")
     print(git("diff", "--stat", f"{base}...{ref}")[1] or "  (no changes)")
+    return bundle, name, ref
+
+
+def file_done(bundle: Path) -> None:
+    """Move the bundle, and any older ones, out of the inbox."""
+    done = inbox() / "done"
+    done.mkdir(exist_ok=True)
+    for b in sorted(inbox().glob(BUNDLE_GLOB), key=lambda p: p.stat().st_mtime):
+        if b.stat().st_mtime <= bundle.stat().st_mtime:
+            b.replace(done / b.name)
+
+
+def pull() -> int:
+    """Check the incoming branch out here (for a local build). Needs a clean tree;
+    with work in progress, use a second worktree or `ship` instead."""
+    got = receive()
+    if got is None:
+        return 0 if not list(inbox().glob(BUNDLE_GLOB)) else 1
+    bundle, name, ref = got
     if dirty():
         print("\nthe working tree has uncommitted changes to tracked files:")
-        print("\n".join("  " + d for d in dirty()))
-        print("commit or stash them, then run this again. Nothing was checked out.")
+        print("\n".join("  " + d for d in dirty()[:12]))
+        print("Nothing was checked out. Either commit or stash them, or keep this tree as it")
+        print(f"is and build in a second one:  git worktree add ../konigsberg-bk {name}")
         return 1
+    have = git("rev-parse", "--verify", "--quiet", f"refs/heads/{name}")[0] == 0
     if have:
         if branch() != name:
             code, out = git("checkout", "--quiet", name)
@@ -362,29 +385,41 @@ def pull() -> int:
         if code != 0:
             print(out)
             return 1
-    done = inbox() / "done"
-    done.mkdir(exist_ok=True)
-    for b in [*older, bundle]:
-        b.replace(done / b.name)
-    print(f"\nnow on `{name}` at {short_sha()}; bundle moved to {done}")
+    file_done(bundle)
+    print(f"\nnow on `{name}` at {short_sha()}; bundle moved to {inbox() / 'done'}")
     return 0
 
 
 def ship() -> int:
-    """Pull the newest bundle, then push that branch to origin so CI builds it.
-    Hand-run: the incoming commits are printed by pull() before anything moves."""
-    if pull() != 0:
-        return 1
-    name = branch()
+    """Fast-forward the incoming branch and push it to origin, so CI builds it.
+    The working tree is not touched, so work in progress on another branch is
+    safe. Hand-run: the incoming commits are printed before anything moves."""
+    got = receive()
+    if got is None:
+        return 0 if not list(inbox().glob(BUNDLE_GLOB)) else 1
+    bundle, name, ref = got
     if name in ("main", "master"):
-        print(f"on `{name}`: the default branch is not pushed from here; nothing shipped.")
-        return 0
-    step = sh(["git", "push", "-u", "origin", name], name="push")
-    if step.ok:
-        code, url = git("remote", "get-url", "origin")
-        if code == 0:
-            print(f"CI: {url.removesuffix('.git')}/actions  (branch {name})")
-    return 0 if step.ok else 1
+        print(f"\nthe bundle carries `{name}`: the default branch is not shipped from here.")
+        return 1
+    if branch() == name:
+        if dirty():
+            print(f"\n`{name}` is checked out with uncommitted changes; commit or stash first.")
+            return 1
+        code, out = git("merge", "--ff-only", "--quiet", ref)
+    else:
+        # a fetch without "+" only fast-forwards (or creates) the branch
+        code, out = git("fetch", "--quiet", ".", f"{ref}:refs/heads/{name}")
+    if code != 0:
+        print(f"\n`{name}` here has commits the bundle does not build on; not shipping.\n" + out)
+        return 1
+    step = sh(["git", "push", "origin", f"refs/heads/{name}:refs/heads/{name}"], name="push")
+    if not step.ok:
+        return 1
+    file_done(bundle)
+    code, url = git("remote", "get-url", "origin")
+    if code == 0:
+        print(f"shipped `{name}` at {short_sha(name)}. CI: {url.removesuffix('.git')}/actions")
+    return 0
 
 
 # ---------------------------------------------------------------- check

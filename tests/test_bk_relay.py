@@ -174,19 +174,58 @@ def test_scratch_prints_one_verdict_per_file(world, monkeypatch, capsys):
     assert "SCRATCH scratch/Wrong.lean: FAILED (exit 1)" in capsys.readouterr().out
 
 
-def test_ship_pushes_the_pulled_branch_never_main(world, tmp_path):
+def test_ship_leaves_the_working_tree_alone(world, tmp_path, capsys):
     here, there, run = world
     bare = tmp_path / "origin.git"
     _git(tmp_path, "init", "-q", "--bare", str(bare))
     _git(here, "remote", "add", "origin", str(bare))
-    assert bk_relay.ship() == 0  # empty inbox: pull is a no-op, and we are on main
+    assert bk_relay.ship() == 0  # empty inbox: nothing to do
     assert _git(bare, "branch", "--list") == ""
+
+    (here / "a.txt").write_text("work in progress\n")  # dirty tree, on main
     _git(there, "checkout", "-q", "-b", "feat")
-    sha = _commit(there, "b.txt", "two\n", "first step")
+    first = _commit(there, "b.txt", "two\n", "first step")
     _send(there, run, "feat", "1")
     assert bk_relay.ship() == 0
-    assert _git(bare, "rev-parse", "refs/heads/feat") == sha
+    assert "first step" in capsys.readouterr().out
+    assert _git(bare, "rev-parse", "refs/heads/feat") == first
+    assert _git(here, "rev-parse", "--abbrev-ref", "HEAD") == "main"
+    assert (here / "a.txt").read_text() == "work in progress\n"
+    assert not (here / "b.txt").exists()
+    assert (run / "inbox" / "done" / "konigsberg_1.bundle").exists()
+
+    second = _commit(there, "b.txt", "three\n", "second step")
+    _send(there, run, "feat", "2")
+    assert bk_relay.ship() == 0
+    assert _git(bare, "rev-parse", "refs/heads/feat") == second
     assert _git(bare, "branch", "--list", "main") == ""
+
+
+def test_ship_refuses_main_and_diverged_branches(world, tmp_path, capsys):
+    here, there, run = world
+    bare = tmp_path / "origin.git"
+    _git(tmp_path, "init", "-q", "--bare", str(bare))
+    _git(here, "remote", "add", "origin", str(bare))
+    _commit(there, "m.txt", "m\n", "straight onto main")
+    _send(there, run, "main", "m")
+    assert bk_relay.ship() == 1
+    assert "default branch" in capsys.readouterr().out
+    assert _git(bare, "branch", "--list") == ""
+    (run / "inbox" / "konigsberg_m.bundle").unlink()
+
+    _git(there, "checkout", "-q", "-b", "feat", "origin/main")
+    _commit(there, "b.txt", "two\n", "first step")
+    _send(there, run, "feat", "1")
+    assert bk_relay.ship() == 0
+    # the branch moves on here; the next bundle does not contain that commit
+    _git(here, "checkout", "-q", "feat")
+    mine = _commit(here, "c.txt", "mine\n", "local work")
+    _git(here, "checkout", "-q", "main")
+    _commit(there, "b.txt", "three\n", "second step")
+    _send(there, run, "feat", "2")
+    assert bk_relay.ship() == 1
+    assert _git(here, "rev-parse", "feat") == mine
+    assert _git(bare, "rev-parse", "refs/heads/feat") != mine
 
 
 def test_check_without_lean_says_so(world, monkeypatch):

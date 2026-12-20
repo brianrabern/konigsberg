@@ -24,11 +24,12 @@ step in Lean beyond step 0; a second implementation of step 3; a person's readin
 
 ## Each round
 
-The collaborator leaves a bundle in `~/bk_run/inbox/`. Two ways to build it.
+The collaborator leaves a bundle at `~/bk_run/inbox/konigsberg_k6.bundle`
+(same name, same branch, every round). Two ways to build it.
 
-**Through CI (nothing to install).**
+**Through CI (nothing to install, working tree untouched).**
 
-    make bk-ship            # shows the incoming commits, fast-forwards, pushes the branch
+    cd ~/Code/konigsberg && git fetch ~/bk_run/inbox/konigsberg_k6.bundle bk-k6-at-nine:bk-k6-at-nine && git push origin bk-k6-at-nine
 
 GitHub then builds the library against mathlib, runs the gates, and compiles
 each file in `bk/scratch/` by itself (one `SCRATCH <file>: <verdict>` line; a
@@ -36,8 +37,15 @@ failing scratch file does not fail the job). The repository is public, so the
 collaborator reads the run's log directly. About four minutes a round. You do
 not need to paste anything; say "shipped" in the chat.
 
-**Here (optional; for many rounds in a row, or offline).**
+The fetch only fast-forwards the branch and never touches the files you have
+open, so it is safe with work in progress on `main`. Once this branch is merged
+into `main`, `make bk-ship` does the same, prints the incoming commits first,
+and files the bundle away.
 
+**Here (optional; for many rounds in a row, or offline).** Keep your main
+checkout as it is and build in a second worktree:
+
+    git worktree add ../konigsberg-bk bk-k6-at-nine && cd ../konigsberg-bk
     make bk-doctor          # what is missing, with the command for each
     make setup              # once: python, nauty, mathlib cache (about 5 GB), lake build
     make bk                 # pull, build here, write ~/bk_run/outbox/latest.md
@@ -45,14 +53,9 @@ not need to paste anything; say "shipped" in the chat.
 `make setup` needs elan first; the doctor prints the install command.
 `make bk-check ARGS=--fast` skips ruff and pytest. `make bk-status` shows both folders.
 
-The relay ships in the bundle itself, so the very first pull is by hand:
-
-    cd ~/Code/konigsberg && git checkout bk-k6-at-nine
-    git pull ~/bk_run/inbox/konigsberg_k6.bundle bk-k6-at-nine && git push
-
 ## The four things only you can do, most valuable first
 
-1. **Compile.** `make bk-ship`, whenever a bundle arrives. This is what turns
+1. **Compile.** The one-line fetch-and-push above, whenever a bundle arrives. This is what turns
    "written without a compiler" into "checked by Lean 4.31 + mathlib", and it is
    the only way the formalisation of the minimality lemmas can proceed.
 2. **Read.** `docs/bk/READING.md` is a queue of short units, smallest first.
@@ -67,10 +70,11 @@ The relay ships in the bundle itself, so the very first pull is by hand:
 ## What the relay will not do
 
 It has no watch mode. Every pull, push and build of delivered code starts with
-a command you typed, after the incoming commits and files were printed; it
-only fast-forwards, refuses a dirty tree, and never pushes `main`. Keep it
-that way: a loop that built or pushed whatever arrived would give the sender
-unreviewed code execution on this machine and write access to the repository.
+a command you typed, with the incoming commits and files printed; branches
+only fast-forward, `main` is never shipped, and a checkout is refused while the
+tree has uncommitted changes. Keep it that way: a loop that built or pushed
+whatever arrived would give the sender unreviewed code execution on this
+machine and write access to the repository.
 
 ## Layout
 
