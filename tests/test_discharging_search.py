@@ -56,7 +56,7 @@ def test_catalog_parser_keeps_backslash_graph6():
         '[[seed]]\n'
         'name = "rbk_fff7020e"\n'
         'source = "Rabern BK catalog (3fold); landon"\n'
-        'core = "ES\\o"\n'
+        'core = "ES\\\\o"\n'
         "degrees = [8, 8, 8, 8, 8, 8]\n"
         "D = 9\n"
         'note = "reducers: 3fold"\n'
@@ -67,13 +67,25 @@ def test_catalog_parser_keeps_backslash_graph6():
     assert not entries[0].proof_grade
 
 
-def test_full_catalog_loads_without_tomllib():
+def test_full_catalog_loads_as_toml():
+    import tomllib
+    from pathlib import Path
+
     from konigsberg_empirical.discharging.catalog import load_rabern_catalog
 
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "empirical"
+        / "konigsberg_empirical"
+        / "reduction"
+        / "rabern_bk_catalog.toml"
+    )
+    tomllib.loads(path.read_text(encoding="utf-8"))
     cat = load_rabern_catalog()
     assert len(cat) > 1000
     assert any(e.proof_grade for e in cat)
     assert any(not e.proof_grade for e in cat)
+    assert any("\\" in e.core for e in cat)
 
 
 def test_cover_type_edge_is_forced_in_every_center():

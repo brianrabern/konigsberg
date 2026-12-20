@@ -5,8 +5,9 @@ area = "coloring"
 
 [[claims]]
 lean_name = "Konigsberg.Literature.Coloring.BK_DischargingClosure.reducible_and_unavoidable_imp_no_counterexample"
-status = "stated"
-verified_at = "cdf5bdd0de058025fdf97d6f5395883ce8466d10"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "e356dfc4e161fad9229fbbf1426d14b1d4fd0973"
 
 [[claims]]
 lean_name = "Konigsberg.Literature.Coloring.BK_DischargingClosure.borodinKostochka_at_nine"

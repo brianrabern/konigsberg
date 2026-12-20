@@ -31,3 +31,7 @@ vendor/**/bin/
 vendor/**/obj/
 
 # Recorded oracle fixtures ARE tracked (see tests/differential); build dirs are not
+
+# Hunt soak transcripts — local run artifacts, not source
+hunt.log
+hunt-*.log

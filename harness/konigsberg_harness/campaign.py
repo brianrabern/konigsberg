@@ -16,6 +16,7 @@ from .ledger import Claim, Ledger, TrustRoot
 from .lemmas import LemmaNotebook, LockedLemma
 
 try:
+    from konigsberg_empirical.discharging.engine import closure_is_formalized
     from konigsberg_empirical.reduction.reducible import bridge_is_formalized
     from konigsberg_empirical.reduction.seeds import (
         next_unminted_seed,
@@ -26,6 +27,9 @@ except ImportError:  # pragma: no cover - empirical always installed with harnes
     seeds_rederived_count = None  # type: ignore[assignment]
 
     def bridge_is_formalized() -> bool:  # type: ignore[misc]
+        return False
+
+    def closure_is_formalized() -> bool:  # type: ignore[misc]
         return False
 
 STAIRCASE_MARK = "STAIRCASE (ledger, not prose):"
@@ -127,7 +131,7 @@ def is_closure_name(name: str) -> bool:
     key = _norm(name)
     if "reducibleandunavoidableimpnocounterexample" not in key:
         return False
-    return not (key.endswith("durable") or key.endswith("proved"))
+    return not key.endswith(("durable", "proved"))
 
 
 def is_at_nine_name(name: str) -> bool:
@@ -163,6 +167,8 @@ def has_durable_bridge(
 def has_durable_closure(
     claims: Iterable[Claim], lemmas: Iterable[LockedLemma]
 ) -> bool:
+    if closure_is_formalized():
+        return True
     return _has_durable_named(claims, lemmas, is_closure_name)
 
 

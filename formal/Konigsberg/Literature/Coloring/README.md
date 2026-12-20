@@ -16,7 +16,7 @@ each entry's `status.toml`.
 | `SchauzCoefficient` | stated | §A coefficient formula |
 | `BK_ReducibleOfFChoosable` | formalized | reducibility bridge |
 | `CompleteGraphKCritical` | formalized | folklore: K_k is k-critical (non-vacuity) |
-| `BK_DischargingClosure` | stated | discharging closure / BK at Δ=9 |
+| `BK_DischargingClosure` | formalized closure; stated Δ=9 slice | discharging closure / BK at Δ=9 |
 | `BorodinKostochka` | stated | JCTB 1977 — campaign target (open) |
 | `Reed_BKLargeDelta` | stated | Reed 1999 — BK for large Δ (cited frame, not a proving target) |
 | `BrooksListForm` | stated | list Brooks / Gallai trees |
