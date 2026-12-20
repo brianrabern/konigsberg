@@ -3,30 +3,42 @@ THE SKELETON.  The main line of the proof of K6 at Δ = 9, top down.
 
 SCRATCH COPY of bkdb `lean/BK/Skeleton.lean` (which is the master; `sh lean/skeleton.sh` there lists
 the lemmas that are still `sorry`).  **This file contains `sorry`.**  Here `too_long` uses mathlib.  The theorem `k6_at_nine` at the end
-is proved from them; when the list is empty the theorem is proved.
+is proved from them; when the list is empty the theorem is proved.  In words: `lean/PROOF.md`.
 
-The proof in one paragraph.  Take a counterexample that is critical.  Give it an optimal
-(3,3,2) partition with one vertex left out, and move vertices one at a time according to fixed
-rules, each vertex at most once: a *run*.  Two facts keep a run going for ever: a vertex of the
-active component that has not moved can always move (`progress`), and the active component always
-has such a vertex (`supply`).  So there are runs of every length (`runs`).  But a run cannot be
-longer than the number of vertices (`too_long`).
+The proof in one paragraph.  Take a critical counterexample.  Split its vertices but one into two
+3-colourable parts and a bipartite part, optimally (the bipartite part as large as possible, then
+as few edges inside parts as possible); put the vertex left out in a part where it just fails to
+fit.  A *walk* is a sequence of such optimal partitions in which, at each step, one vertex of the
+component of the left-out vertex takes its place and moves to another part, by fixed rules, each
+vertex at most once.  Four lemmas: a walk of length 0 exists (`partition`); every partition of a
+walk has the local structure of Lemma 4 (`structure_lemma`); a vertex of the active component that
+has not moved can move, and the result is again a walk (`shuffle`); the active component always has
+such a vertex (`supply`).  So there are walks of every length.  But each vertex moves at most
+once (`too_long`).
 
     k6_at_nine
     ├── critical           a counterexample gives a critical one                       PROVED
-    ├── runs               runs of every length                                        proved from:
-    │   ├── start          a run of length 0 exists                                    sorry (A3, A4)
-    │   └── step           a run can be made one move longer                           proved from:
+    ├── walks              walks of every length                                       proved from:
+    │   ├── partition      an optimal partition exists: a walk of length 0             sorry
+    │   └── step           a walk can be made one move longer                          proved from:
+    │       ├── structure_lemma   Lemma 4 for every partition of a walk                sorry
     │       ├── supply     the active component has a vertex that has not moved        proved from:
-    │       │   ├── no_exhaust_three   the active component is a K4 of a 3-part        sorry (B2)
-    │       │   ├── no_exhaust_edge    it is a triangle of the bipartite part          sorry (B1)
-    │       │   └── no_exhaust_path    it is a longer odd cycle                        sorry (B3)
-    │       └── progress   a vertex that has not moved can move                        sorry (A4, A5)
-    └── too_long           a run is no longer than the number of vertices              PROVED
+    │       │   ├── no_exhaust_three   the active component is a K4 of a 3-part        sorry
+    │       │   ├── no_exhaust_edge    it is a triangle of the bipartite part          sorry
+    │       │   └── no_exhaust_path    it is a longer odd cycle                        sorry
+    │       └── shuffle    a vertex that has not moved can move; optimality is kept    sorry
+    └── too_long           a walk is no longer than the number of vertices             PROVED
 
-`Rules` is PARTIAL: it states S3F only.  The rules for the bipartite part (the K2 preference,
-canonical exit, rule C′) are not yet stated; `no_exhaust_path` needs them and is not provable until
-they are added.  They belong in `Rules`, so adding them changes no statement below.
+Two kinds of object.  A `Walk` is bare: where each vertex is at each time, which vertex moves,
+that every partition is optimal, and that the rules are followed.  Nothing about K4s, cycles or
+degrees is part of it.  A `Hist` (`History.lean`) is the decorated sequence that the exhaustion
+lemmas work in: it carries Lemma 4 as fields.  `structure_lemma` is the only bridge from the first
+to the second, so Lemma 4 is proved once and `partition` and `shuffle` do not carry it.
+
+`Rules` states the full rule set of `docs/LEMMA9_AUDIT.md` §5 and `research/swap/hist/CANONICAL.md`
+§14: S3F; the order of targets in the bipartite part (an entry that does not exhaust before one
+that does; a K2 component before a long path); canonical exit; rule C′.  These statements have not
+been tested against a formal proof of the lemmas that use them.
 -/
 
 import Mathlib.Data.Fintype.Card
@@ -141,119 +153,183 @@ theorem critical {n : Nat} {G : Graph n} (hG : Counter G) : ∃ G' : Graph n, Cr
   obtain ⟨G', hG', hcrit⟩ := key n
   exact ⟨G', ⟨hG', fun v hw => hcrit v v.isLt hw⟩⟩
 
-/-! ### Runs -/
+/-! ### Walks: the bare sequence -/
 
 variable {V : Type} {adj : V → V → Prop}
 
+/-- `y` can be reached from `x` inside one part. -/
+inductive Reach (adj : V → V → Prop) (l : V → Fin 3) : V → V → Prop
+  | refl (x : V) : Reach adj l x x
+  | step {x y z : V} : Reach adj l x y → l z = l y → adj y z → Reach adj l x z
+
+/-- A sequence of moves: where each vertex is at each time, and which vertex moves. -/
+structure Seq (adj : V → V → Prop) where
+  N : Nat
+  loc : Nat → V → Fin 3
+  mv : Nat → V
+  start : V
+  mv_loc : ∀ t, t < N → loc (t + 1) (mv t) ≠ loc t (mv t)
+  frame : ∀ t, t < N → ∀ z, z ≠ mv t → loc (t + 1) z = loc t z
+  once : ∀ s t, s < N → t < N → mv s = mv t → s = t
+  start_fixed : ∀ t, t < N → mv t ≠ start
+
+/-- The vertex left out at time `t`: the start vertex, then the vertex that has just moved. -/
+def Seq.des (S : Seq adj) : Nat → V
+  | 0 => S.start
+  | k + 1 => S.mv k
+
+/-- The active component at time `t`: the component of the left-out vertex in its part. -/
+def Seq.act (S : Seq adj) (t : Nat) (x : V) : Prop :=
+  Reach adj (S.loc t) (S.des t) x
+
 /-- `x` has not moved before time `t` and is not the start vertex. -/
-def Fresh (H : Hist adj) (t : Nat) (x : V) : Prop :=
-  x ≠ H.start ∧ ∀ s, s < t → H.mv s ≠ x
-
-/-- The partition at time `t` with the active vertex `u` left out. -/
-def Hist.partAt (H : Hist adj) (t : Nat) (ht : t ≤ H.N) (u : V) (hu : H.act t u) : Part adj where
-  u := u
-  P0 := fun z => H.loc t z = 0 ∧ z ≠ u
-  P1 := fun z => H.loc t z = 1 ∧ z ≠ u
-  Pb := fun z => H.loc t z = 2 ∧ z ≠ u
-  cover := by
-    intro z
-    by_cases hz : z = u
-    · exact Or.inl hz
-    · have h3 : ∀ i : Fin 3, i = 0 ∨ i = 1 ∨ i = 2 := by decide
-      rcases h3 (H.loc t z) with h | h | h
-      · exact Or.inr (Or.inl ⟨h, hz⟩)
-      · exact Or.inr (Or.inr (Or.inl ⟨h, hz⟩))
-      · exact Or.inr (Or.inr (Or.inr ⟨h, hz⟩))
-  u0 := fun h => h.2 rfl
-  u1 := fun h => h.2 rfl
-  ub := fun h => h.2 rfl
-  d01 := by
-    intro z h0 h1
-    have h := h0.1.symm.trans h1.1
-    exact absurd h (by decide)
-  d0b := by
-    intro z h0 h1
-    have h := h0.1.symm.trans h1.1
-    exact absurd h (by decide)
-  d1b := by
-    intro z h0 h1
-    have h := h0.1.symm.trans h1.1
-    exact absurd h (by decide)
-  col0 := by
-    obtain ⟨c0, _, _, h0, _, _⟩ := H.good t ht u hu
-    exact ⟨c0, h0⟩
-  col1 := by
-    obtain ⟨_, c1, _, _, h1, _⟩ := H.good t ht u hu
-    exact ⟨c1, h1⟩
-  colb := by
-    obtain ⟨_, _, c2, _, _, h2⟩ := H.good t ht u hu
-    exact ⟨c2, h2⟩
-
-/-- Every partition of the sequence is a size-first minimum: the bipartite part as large as
-possible, then as few edges inside parts as possible. -/
-def Hist.Optimal (H : Hist adj) : Prop :=
-  ∀ t (ht : t ≤ H.N) u (hu : H.act t u), (H.partAt t ht u hu).IsMin
+def Seq.Fresh (S : Seq adj) (t : Nat) (x : V) : Prop :=
+  x ≠ S.start ∧ ∀ s, s < t → S.mv s ≠ x
 
 /-- `u` has at most three neighbours in the part `p`. -/
 def DegLe3At (adj : V → V → Prop) (l : V → Fin 3) (p : Fin 3) (u : V) : Prop :=
   ∃ z1 z2 z3 : V, ∀ z, l z = p → adj u z → z = z1 ∨ z = z2 ∨ z = z3
 
-/-- The rules for choosing the move.  **PARTIAL: S3F only** (see the head of the file).
-S3F: when the active component is a K4 of a 3-part and one of its vertices that has not moved has
-at most three neighbours in the other 3-part, the move goes to the other 3-part. -/
-structure Rules (H : Hist adj) : Prop where
-  s3f : ∀ t, t < H.N → ∀ p q : Fin 3, p ≠ 2 → q ≠ 2 → p ≠ q → H.loc t (H.mv t) = p →
-    (∃ g, H.act t g ∧ Fresh H t g ∧ DegLe3At adj (H.loc t) q g) → H.loc (t + 1) (H.mv t) = q
+/-- The partition at time `t`, with the left-out vertex left out, is a size-first minimum: the
+bipartite part as large as possible, then as few edges inside parts as possible
+(`Part.IsMin`, `Exchange.lean`). -/
+def Seq.OptimalAt (S : Seq adj) (t : Nat) : Prop :=
+  ∃ P : Part adj, P.u = S.des t ∧
+    (∀ z, P.P0 z ↔ (S.loc t z = 0 ∧ z ≠ S.des t)) ∧
+    (∀ z, P.P1 z ↔ (S.loc t z = 1 ∧ z ≠ S.des t)) ∧
+    (∀ z, P.Pb z ↔ (S.loc t z = 2 ∧ z ≠ S.des t)) ∧ P.IsMin
 
-/-- A run: a move sequence through optimal partitions that follows the rules. -/
-structure Run (adj : V → V → Prop) extends Hist adj where
-  opt : toHist.Optimal
-  rules : Rules toHist
+/-- The left-out vertex just fails to fit in its part: at most three other neighbours there if it
+is a 3-part, at most two if it is the bipartite part. -/
+def Seq.FitsAt (S : Seq adj) (t : Nat) : Prop :=
+  (S.loc t (S.des t) ≠ 2 → DegLe3At adj (S.loc t) (S.loc t (S.des t)) (S.des t)) ∧
+  (S.loc t (S.des t) = 2 → DegLe2At adj (S.loc t) (S.des t))
+
+/-! ### The rules -/
+
+/-- `z` is in the component of the bipartite part that `g` would enter. -/
+def Seq.Tgt (S : Seq adj) (t : Nat) (g z : V) : Prop :=
+  ∃ y, S.loc t y = 2 ∧ adj g y ∧ Reach adj (S.loc t) y z
+
+/-- The entry of `g` would exhaust its target: no vertex there may still move. -/
+def Seq.ExhEntry (S : Seq adj) (t : Nat) (g : V) : Prop :=
+  ∀ z, S.Tgt t g z → ¬ S.Fresh t z
+
+/-- The target of `g` is a K2 component. -/
+def Seq.K2Tgt (S : Seq adj) (t : Nat) (g : V) : Prop :=
+  ∃ y y', ∀ z, S.Tgt t g z → z = y ∨ z = y'
+
+/-- The active component has more than three vertices. -/
+def Seq.Long (S : Seq adj) (t : Nat) : Prop :=
+  ¬ ∃ a b c, ∀ w, S.act t w → w = a ∨ w = b ∨ w = c
+
+/-- Every neighbour of `c` in the part `q` is a neighbour of the left-out vertex: the club that
+`c` would join in `q` is joined to the latest entrant. -/
+def Seq.JoinedExit (S : Seq adj) (t : Nat) (c : V) (q : Fin 3) : Prop :=
+  ∀ z, S.loc t z = q → adj c z → adj (S.des t) z
+
+/-- **The rules for choosing the move.**
+* `s3f`: from a K4 of a 3-part, if a vertex that has not moved has at most three neighbours in
+  the other 3-part, the move goes to the other 3-part.
+* `fe`, `k2pref`: otherwise the move goes into the bipartite part; an entry that does not exhaust
+  its target is chosen if there is one, and among those a K2 component before a longer path.
+* `canon`: canonical exit: from an active component of the bipartite part, a neighbour of the
+  latest entrant leaves.
+* `cprime`: rule C′: at a fresh long cycle, the exit is one whose club is not joined to the
+  entrant, if there is one. -/
+structure Rules (S : Seq adj) : Prop where
+  s3f : ∀ t, t < S.N → ∀ p q : Fin 3, p ≠ 2 → q ≠ 2 → p ≠ q → S.loc t (S.mv t) = p →
+    (∃ g, S.act t g ∧ S.Fresh t g ∧ DegLe3At adj (S.loc t) q g) → S.loc (t + 1) (S.mv t) = q
+  fe : ∀ t, t < S.N → S.loc t (S.mv t) ≠ 2 → S.loc (t + 1) (S.mv t) = 2 →
+    (∃ g, S.act t g ∧ S.Fresh t g ∧ ¬ S.ExhEntry t g) → ¬ S.ExhEntry t (S.mv t)
+  k2pref : ∀ t, t < S.N → S.loc t (S.mv t) ≠ 2 → S.loc (t + 1) (S.mv t) = 2 →
+    (∃ g, S.act t g ∧ S.Fresh t g ∧ S.K2Tgt t g ∧ ¬ S.ExhEntry t g) → S.K2Tgt t (S.mv t)
+  canon : ∀ t, t < S.N → S.loc t (S.des t) = 2 → adj (S.des t) (S.mv t)
+  cprime : ∀ t, t < S.N → S.loc t (S.des t) = 2 → S.Long t →
+    (∀ z, S.act t z → z ≠ S.des t → S.Fresh t z) →
+    S.JoinedExit t (S.mv t) (S.loc (t + 1) (S.mv t)) →
+    ∀ c q, S.act t c → adj (S.des t) c → S.Fresh t c → q ≠ 2 → DegLe3At adj (S.loc t) q c →
+      S.JoinedExit t c q
+
+/-- **A walk**: a sequence of moves in which the vertex that moves is in the active component,
+every partition is optimal, the left-out vertex just fails to fit where it is, the start vertex is
+in a 3-part, and the rules are followed. -/
+structure Walk (adj : V → V → Prop) extends Seq adj where
+  mv_act : ∀ t, t < N → toSeq.act t (mv t)
+  opt : ∀ t, t ≤ N → toSeq.OptimalAt t
+  fits : ∀ t, t ≤ N → toSeq.FitsAt t
+  start3 : loc 0 start ≠ 2
+  rules : Rules toSeq
+
+/-! ### The decorated sequence -/
+
+/-- `x` has not moved before time `t` and is not the start vertex (for a `Hist`). -/
+def Fresh (H : Hist adj) (t : Nat) (x : V) : Prop :=
+  x ≠ H.start ∧ ∀ s, s < t → H.mv s ≠ x
 
 /-- The active component at the last time has no vertex that may still move. -/
 def Exhausted (H : Hist adj) : Prop :=
   ∀ x, H.act H.N x → ¬ Fresh H H.N x
 
+/-- The `Hist` describes the same sequence as the walk. -/
+def Agrees (W : Walk adj) (H : Hist adj) : Prop :=
+  H.N = W.N ∧ H.loc = W.loc ∧ H.mv = W.mv ∧ H.start = W.start ∧
+    ∀ t, t ≤ W.N → ∀ x, H.act t x ↔ W.toSeq.act t x
+
+/-- A walk together with its decoration. -/
+structure Run (adj : V → V → Prop) where
+  W : Walk adj
+  H : Hist adj
+  agree : Agrees W H
+
 /-! ### The lemmas of the main line -/
 
-/-- **Start (A3, A4).**  A critical counterexample has an optimal (3,3,2) partition with one vertex
-left out; with Lemma 4 this is a run of length 0. -/
-theorem start {n : Nat} {G : Graph n} (hG : CritCounter G) : ∃ R : Run G.adj, R.N = 0 := by
+/-- **Partition.**  A critical counterexample has an optimal (3,3,2) partition with one vertex left
+out, and that vertex can be put in a 3-part where it has exactly three neighbours: a walk of
+length 0.  (Finiteness; the count 3 + 3 + 2 ≤ 9.) -/
+theorem partition {n : Nat} {G : Graph n} (hG : CritCounter G) : ∃ W : Walk G.adj, W.N = 0 := by
   sorry
 
-/-- **Progress (A4, A5).**  If the active component has a vertex that has not moved, the rules name
-a move, the partition after the move is again optimal, and Lemma 4 holds again: there is a run one
-move longer.  (A move is never blocked: two consecutive active components that are joined give a
-K6 or a reducible subgraph.) -/
-theorem progress {n : Nat} {G : Graph n} (hG : CritCounter G) (R : Run G.adj) (x : Fin n)
-    (hx : R.act R.N x) (hf : Fresh R.toHist R.N x) : ∃ R' : Run G.adj, R'.N = R.N + 1 := by
+/-- **Structure (Lemma 4).**  In every partition of a walk the active component is a K4 of a 3-part
+or an odd cycle of the bipartite part and a whole component; every vertex of it can be left out;
+an active vertex has at most four neighbours in another 3-part; an unmoved vertex of a K4 that
+sends into the bipartite part has two neighbours there.  In Lean: the walk has a `Hist`. -/
+theorem structure_lemma {n : Nat} {G : Graph n} (hG : CritCounter G) (W : Walk G.adj) :
+    ∃ H : Hist G.adj, Agrees W H := by
   sorry
 
-/-- **No exhaustion, K4 of a 3-part (B2; Cranston–Rabern Lemma 9, Proposition L9).** -/
+/-- **Shuffle.**  If the active component has a vertex that has not moved, the rules name a move,
+and the partition after the move is again optimal: there is a walk one move longer.  (A move is
+never blocked: two consecutive active components that are joined give a K6 or a reducible
+subgraph.) -/
+theorem shuffle {n : Nat} {G : Graph n} (hG : CritCounter G) (R : Run G.adj) (x : Fin n)
+    (hx : R.H.act R.H.N x) (hf : Fresh R.H R.H.N x) : ∃ W' : Walk G.adj, W'.N = R.W.N + 1 := by
+  sorry
+
+/-- **No exhaustion, K4 of a 3-part** (Cranston–Rabern Lemma 9; Proposition L9). -/
 theorem no_exhaust_three {n : Nat} {G : Graph n} (hG : CritCounter G) (R : Run G.adj) (x : Fin n)
-    (hx : R.act R.N x) (hl : R.loc R.N x ≠ 2) : ¬ Exhausted R.toHist := by
+    (hx : R.H.act R.H.N x) (hl : R.H.loc R.H.N x ≠ 2) : ¬ Exhausted R.H := by
   sorry
 
-/-- **No exhaustion, triangle of the bipartite part (B1; the K2 lemma).**  The witness case is
-`Hist.witness_K6'`. -/
+/-- **No exhaustion, triangle of the bipartite part** (the K2 lemma).  The witness case is
+`Hist.witness_K6'`; the frame for the other cases is `Hist.sender_idle_or_once`. -/
 theorem no_exhaust_edge {n : Nat} {G : Graph n} (hG : CritCounter G) (R : Run G.adj)
-    (x a b c : Fin n) (hx : R.act R.N x) (hl : R.loc R.N x = 2)
-    (htri : ∀ w, R.act R.N w → w = a ∨ w = b ∨ w = c) : ¬ Exhausted R.toHist := by
+    (x a b c : Fin n) (hx : R.H.act R.H.N x) (hl : R.H.loc R.H.N x = 2)
+    (htri : ∀ w, R.H.act R.H.N w → w = a ∨ w = b ∨ w = c) : ¬ Exhausted R.H := by
   sorry
 
-/-- **No exhaustion, longer odd cycle of the bipartite part (B3; Theorem T′).**  NOT PROVABLE AS
-STATED until the rules for the bipartite part are added to `Rules`. -/
+/-- **No exhaustion, longer odd cycle of the bipartite part** (Theorem T′). -/
 theorem no_exhaust_path {n : Nat} {G : Graph n} (hG : CritCounter G) (R : Run G.adj) (x : Fin n)
-    (hx : R.act R.N x) (hl : R.loc R.N x = 2)
-    (hlong : ¬ ∃ a b c, ∀ w, R.act R.N w → w = a ∨ w = b ∨ w = c) : ¬ Exhausted R.toHist := by
+    (hx : R.H.act R.H.N x) (hl : R.H.loc R.H.N x = 2)
+    (hlong : ¬ ∃ a b c, ∀ w, R.H.act R.H.N w → w = a ∨ w = b ∨ w = c) : ¬ Exhausted R.H := by
   sorry
 
-/-- **Too long (pigeonhole).**  Every vertex moves at most once, so a move sequence has at most as
-many moves as there are vertices. -/
-theorem too_long {n : Nat} {adj : Fin n → Fin n → Prop} (H : Hist adj) : H.N ≤ n := by
-  have hinj : Function.Injective (fun i : Fin H.N => H.mv i.val) := by
+/-- **Too long (pigeonhole).**  Every vertex moves at most once, so a sequence has at most as many
+moves as there are vertices. -/
+theorem too_long {n : Nat} {adj : Fin n → Fin n → Prop} (S : Seq adj) : S.N ≤ n := by
+  have hinj : Function.Injective (fun i : Fin S.N => S.mv i.val) := by
     intro a b h
-    exact Fin.ext (H.once a.val b.val a.isLt b.isLt h)
+    exact Fin.ext (S.once a.val b.val a.isLt b.isLt h)
   have h := Fintype.card_le_of_injective _ hinj
   simpa using h
 
@@ -261,33 +337,34 @@ theorem too_long {n : Nat} {adj : Fin n → Fin n → Prop} (H : Hist adj) : H.N
 
 /-- **Supply.**  The active component of a run always has a vertex that has not moved. -/
 theorem supply {n : Nat} {G : Graph n} (hG : CritCounter G) (R : Run G.adj) :
-    ∃ x, R.act R.N x ∧ Fresh R.toHist R.N x := by
+    ∃ x, R.H.act R.H.N x ∧ Fresh R.H R.H.N x := by
   apply Classical.byContradiction
   intro hno
-  have hex : Exhausted R.toHist := fun x hx hf => hno ⟨x, hx, hf⟩
-  obtain ⟨ar, har, _⟩ := R.toHist.arrival R.N (Nat.le_refl _)
-  by_cases hl : R.loc R.N ar = 2
-  · by_cases ht : ∃ a b c, ∀ w, R.act R.N w → w = a ∨ w = b ∨ w = c
+  have hex : Exhausted R.H := fun x hx hf => hno ⟨x, hx, hf⟩
+  obtain ⟨ar, har, _⟩ := R.H.arrival R.H.N (Nat.le_refl _)
+  by_cases hl : R.H.loc R.H.N ar = 2
+  · by_cases ht : ∃ a b c, ∀ w, R.H.act R.H.N w → w = a ∨ w = b ∨ w = c
     · obtain ⟨a, b, c, h⟩ := ht
       exact no_exhaust_edge hG R ar a b c har hl h hex
     · exact no_exhaust_path hG R ar har hl ht hex
   · exact no_exhaust_three hG R ar har hl hex
 
-/-- **Step.**  A run can be made one move longer. -/
-theorem step {n : Nat} {G : Graph n} (hG : CritCounter G) (R : Run G.adj) :
-    ∃ R' : Run G.adj, R'.N = R.N + 1 := by
-  obtain ⟨x, hx, hf⟩ := supply hG R
-  exact progress hG R x hx hf
+/-- **Step.**  A walk can be made one move longer. -/
+theorem step {n : Nat} {G : Graph n} (hG : CritCounter G) (W : Walk G.adj) :
+    ∃ W' : Walk G.adj, W'.N = W.N + 1 := by
+  obtain ⟨H, hWH⟩ := structure_lemma hG W
+  obtain ⟨x, hx, hf⟩ := supply hG ⟨W, H, hWH⟩
+  exact shuffle hG ⟨W, H, hWH⟩ x hx hf
 
-/-- **Runs of every length.** -/
-theorem runs {n : Nat} {G : Graph n} (hG : CritCounter G) : ∀ N, ∃ R : Run G.adj, R.N = N := by
+/-- **Walks of every length.** -/
+theorem walks {n : Nat} {G : Graph n} (hG : CritCounter G) : ∀ N, ∃ W : Walk G.adj, W.N = N := by
   intro N
   induction N with
-  | zero => exact start hG
+  | zero => exact partition hG
   | succ k ih =>
-    obtain ⟨R, hR⟩ := ih
-    obtain ⟨R', hR'⟩ := step hG R
-    exact ⟨R', by rw [hR', hR]⟩
+    obtain ⟨W, hW⟩ := ih
+    obtain ⟨W', hW'⟩ := step hG W
+    exact ⟨W', by rw [hW', hW]⟩
 
 /-- **K6 at Δ = 9.**  A graph with maximum degree at most 9 that is not 8-colourable contains a
 K6.  Proved from the `sorry` lemmas above. -/
@@ -296,8 +373,8 @@ theorem k6_at_nine : K6Statement := by
   apply Classical.byContradiction
   intro hk
   obtain ⟨G', hG'⟩ := critical (G := G) ⟨hd, hc, hk⟩
-  obtain ⟨R, hR⟩ := runs hG' (n + 1)
-  have h := too_long R.toHist
+  obtain ⟨W, hW⟩ := walks hG' (n + 1)
+  have h := too_long W.toSeq
   omega
 
 end Konigsberg.Areas.Coloring.Mozhan

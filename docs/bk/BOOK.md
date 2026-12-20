@@ -466,24 +466,30 @@ vertex moves at most once", "the active component of a 3-part is a K4" and the t
 * Still not a proof of the K2 lemma: the extremal leaves (about 24), the pattern split and
   the appendices are not done. The list is `bkdb/lean/PROGRESS.md`.
 
-## 16. Top down: the skeleton (2026-12-20)
+## 16. Top down: the skeleton (2026-12-20; version 2 the same day)
 
-The main line now exists in Lean as one file, `bk/scratch/Skeleton.lean` (master copy: bkdb
-`lean/BK/Skeleton.lean`; in words: bkdb `lean/PROOF.md`). `k6_at_nine` is proved from five
-lemmas that are still `sorry`.
+The main line exists in Lean as one file, `bk/scratch/Skeleton.lean` (master copy: bkdb
+`lean/BK/Skeleton.lean`; in words, with the rules and a comparison with Landon Rabern's own
+proofs: bkdb `lean/PROOF.md`). `k6_at_nine` is proved from six lemmas that are still `sorry`.
 
     k6_at_nine
-    ├── critical           a counterexample gives a critical one              proved
-    ├── runs               runs of every length                               proved from:
-    │   ├── start          a run of length 0 exists                           sorry
-    │   └── step           a run can be made one move longer                  proved from:
+    ├── critical           a counterexample gives a critical one                 proved
+    ├── walks              walks of every length                                 proved from:
+    │   ├── partition      an optimal partition exists: a walk of length 0       sorry
+    │   └── step           a walk can be made one move longer                    proved from:
+    │       ├── structure_lemma   Lemma 4 for every partition of a walk          sorry
     │       ├── supply     the active component has a vertex that has not moved
-    │       │   ├── no_exhaust_three   K4 of a 3-part                         sorry
-    │       │   ├── no_exhaust_edge    triangle of the bipartite part         sorry (witness case proved)
-    │       │   └── no_exhaust_path    longer odd cycle                       sorry
-    │       └── progress   a vertex that has not moved can move               sorry
-    └── too_long           a run is no longer than the number of vertices     proved
+    │       │   ├── no_exhaust_three   K4 of a 3-part                            sorry
+    │       │   ├── no_exhaust_edge    triangle of the bipartite part            sorry (witness case proved)
+    │       │   └── no_exhaust_path    longer odd cycle                          sorry
+    │       └── shuffle    a vertex that has not moved can move; optimality kept sorry
+    └── too_long           a walk is no longer than the number of vertices       proved
+
+Version 2 fixes two weak spots of version 1. The rules are stated in full (S3F, the order of
+targets in the bipartite part, canonical exit, rule C′). And Lemma 4 is a lemma of its own
+(`structure_lemma`): a `Walk` is the bare sequence and carries no K4, cycle or degree fact,
+so `partition` and `shuffle` do not have to produce them.
 
 This proof does not end as Cranston and Rabern's does (a stuck vertex and joined clubs). A
-vertex that has not moved can always move, so a run never stops; the contradiction is with
+vertex that has not moved can always move, so a walk never stops; the contradiction is with
 "each vertex moves at most once".
