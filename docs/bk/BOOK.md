@@ -151,13 +151,14 @@ adjacent to v and v′, then {e, e′} ∨ {v, x, y, v′} is a K6. Proof: Joini
 moment gives x, Joining at the earlier one gives y.
 
 With these: **if the first two entrants of a K2 club are mates, G has a K6** (Proposition
-I, five short cases by where a and b go; 36 of the 189 cases). **If the last two are mates
+I, four short cases by where a and b go; 36 of the 189 cases). **If the last two are mates
 and their club was not active since the first triangle, {e1, b} ∨ (their K4) is a K6**
 (Proposition III, six lines). Every K6 found is *a K2 component of the bipartite part
 joined to a K4 of a 3-part*: the K4 that sends the next entrant, or the K4 that a or b
 makes when it lands.
 
-Not done by hand: mates first and third (pattern II, 73 cases), and one sub-family of
+Not done by hand: mates first and third (pattern II, 73 cases, except the three where b
+returns to the mates' club: the implementer agent's appendix A′), and one sub-family of
 pattern III.
 
 ### 7.4 How Landon Rabern would see it now

@@ -28,4 +28,4 @@ they read badly, say so and a paper-style version will replace them here.
 
 What reading cannot settle: the 189-case computation (unit 3 only covers the
 list). A second implementation now exists and agrees (an agent's; unread), and unit 9
-replaces 100 of the 189 cases by argument.
+replaces 103 of the 189 cases by argument.
