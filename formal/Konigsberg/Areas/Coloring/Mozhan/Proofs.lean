@@ -20,6 +20,7 @@ import Mathlib.Combinatorics.SimpleGraph.Clique
 import Konigsberg.Areas.Coloring.Basic
 import Konigsberg.Areas.Coloring.Mozhan.Exchange
 import Konigsberg.Areas.Coloring.Mozhan.Witness
+import Konigsberg.Areas.Coloring.Mozhan.History
 
 namespace Konigsberg.Areas.Coloring.Mozhan
 
