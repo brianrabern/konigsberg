@@ -9,4 +9,4 @@
 
 bkdb_ref = "f6f21d4d77472c04b19c4f81545814b0e49c56c3"
 what = "k2-final4"
-note = "first run on GitHub runners: reproduction of the 19 December re-run (same implementation, other machine)"
+note = "second request (the first lacked pynauty): reproduction of the 19 December re-run (same implementation, other machine)"
