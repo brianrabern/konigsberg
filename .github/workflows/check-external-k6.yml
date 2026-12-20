@@ -99,3 +99,19 @@ jobs:
         continue-on-error: true
         working-directory: ext/proofs/k6-free
         run: bash verify.sh
+      - name: K6 through an optimal hole (their proof with one hypothesis weakened by ext-additions/holefree_patch.py; last step, edits the checkout)
+        working-directory: ext/proofs/k6-free
+        run: |
+          python3 ../../../ours/ext-additions/holefree_patch.py .
+          git diff --stat
+          cp ../../../ours/ext-additions/HoleK6.lean BK9/HoleK6.lean
+          cat > HoleAudit.lean <<'LEAN'
+          import BK9.HoleK6
+          #print axioms BK9.K6Free.colorable_of_cliqueFree_six
+          #print axioms BK9.K6Free.colorable_of_cliqueFree_six'
+          #print axioms BK9.K6Free.exists_optimal_K6
+          #print axioms BK9.K6Free.exists_optimal_hole_K6
+          LEAN
+          set -o pipefail
+          lake build BK9.HoleK6 2>&1 | tail -150
+          lake env lean HoleAudit.lean
