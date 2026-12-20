@@ -1,8 +1,10 @@
 # Plan toward Borodin–Kostochka
 
 Written 19 December 2026 (evening, Pacific), after the first full pass of the K6 chain.
-Status words as in bkdb (`docs/STATUS.md` §0): *proved* = read by a second, independent
-reader; *argued* = written, unread; *computed* = machine result, number of implementations
+Status words as in bkdb: *proved* = a complete Lean proof (no `sorry`, the three standard
+axioms, the statement as given, hypotheses included); a human reading is not required
+(owner's rule, 20 December 2026; the table below was written under the older rule, where
+*proved* meant read by a second reader); *argued* = written, no Lean proof; *computed* = machine result, number of implementations
 stated; *Lean-checked* = kernel-checked by the pinned toolchain in this repository's CI.
 
 ## 1. Stock
