@@ -84,6 +84,17 @@ jobs:
           set -o pipefail
           lake build BK9.Hall 2>&1 | tail -80
           lake env lean HallAudit.lean
+      - name: one level down (BK9/Drop.lean)
+        working-directory: ext/proofs/k6-free
+        run: |
+          cp ../../../ours/ext-additions/Drop.lean BK9/Drop.lean
+          cat > DropAudit.lean <<'LEAN'
+          import BK9.Drop
+          #print axioms BK9.K6Free.exists_low_critical
+          LEAN
+          set -o pipefail
+          lake build BK9.Drop 2>&1 | tail -120
+          lake env lean DropAudit.lean
       - name: independent replay of the proof terms (their verify.sh)
         continue-on-error: true
         working-directory: ext/proofs/k6-free
