@@ -18,13 +18,13 @@ bk_relay = importlib.util.module_from_spec(_SPEC)
 sys.modules["bk_relay"] = bk_relay  # dataclasses look the module up by name
 _SPEC.loader.exec_module(bk_relay)
 
-FAKE_LAKE = """#!/bin/sh
+FAKE_LAKE = r"""#!/bin/sh
 # stand-in for lake: `lake build` passes; `lake env lean F` fails iff F contains BAD
 if [ "$1" = build ]; then echo "Build completed successfully."; exit 0; fi
 if [ "$1" = env ] && [ "$3" = --version ]; then echo "Lean (version 4.31.0, fake)"; exit 0; fi
 if [ "$1" = env ]; then
   if grep -q BAD "$3"; then echo "$3:3:4: error: unknown identifier 'BAD'"; exit 1; fi
-  if grep -q sorry "$3"; then echo "$3:2:8: warning: declaration uses 'sorry'"; fi
+  if grep -q sorry "$3"; then echo "$3:2:8: warning: declaration uses \`sorry\`"; fi
   exit 0
 fi
 exit 2
@@ -151,6 +151,42 @@ def test_check_reports_each_scratch_file(world, monkeypatch):
     assert "skipped: uv not on PATH" in text
     sha = _git(here, "rev-parse", "--short=10", "HEAD")
     assert (run / "outbox" / f"check-main-{sha}.md").exists()
+
+
+def test_scratch_prints_one_verdict_per_file(world, monkeypatch, capsys):
+    here, _there, _run = world
+    bin_dir = here.parent / "bin"
+    bin_dir.mkdir()
+    lake = bin_dir / "lake"
+    lake.write_text(FAKE_LAKE)
+    lake.chmod(lake.stat().st_mode | stat.S_IEXEC)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    scratch = here / "bk" / "scratch"
+    scratch.mkdir(parents=True)
+    (scratch / "Good.lean").write_text("theorem t : True := trivial\n")
+    (scratch / "Hole.lean").write_text("theorem t : True := by\n  sorry\n")
+    assert bk_relay.scratch() == 0
+    out = capsys.readouterr().out
+    assert "SCRATCH scratch/Good.lean: ok\n" in out
+    assert "SCRATCH scratch/Hole.lean: ok (with sorry)" in out
+    (scratch / "Wrong.lean").write_text("theorem t : True :=\n  by\n   BAD\n")
+    assert bk_relay.scratch() == 1
+    assert "SCRATCH scratch/Wrong.lean: FAILED (exit 1)" in capsys.readouterr().out
+
+
+def test_ship_pushes_the_pulled_branch_never_main(world, tmp_path):
+    here, there, run = world
+    bare = tmp_path / "origin.git"
+    _git(tmp_path, "init", "-q", "--bare", str(bare))
+    _git(here, "remote", "add", "origin", str(bare))
+    assert bk_relay.ship() == 0  # empty inbox: pull is a no-op, and we are on main
+    assert _git(bare, "branch", "--list") == ""
+    _git(there, "checkout", "-q", "-b", "feat")
+    sha = _commit(there, "b.txt", "two\n", "first step")
+    _send(there, run, "feat", "1")
+    assert bk_relay.ship() == 0
+    assert _git(bare, "rev-parse", "refs/heads/feat") == sha
+    assert _git(bare, "branch", "--list", "main") == ""
 
 
 def test_check_without_lean_says_so(world, monkeypatch):

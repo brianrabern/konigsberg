@@ -1,5 +1,5 @@
 .PHONY: gates test lint sync deps setup lean-setup lean-smoke axioms-lean campaign preflight watch \
-	bk bk-doctor bk-pull bk-check bk-job bk-status bk-push
+	bk bk-ship bk-doctor bk-pull bk-check bk-job bk-status bk-push
 
 sync:        ## install python packages (editable)
 	uv sync
@@ -47,13 +47,16 @@ preflight:  ## lake build + trust gates before an unbounded --forever soak
 	$(MAKE) gates
 
 # --- BK relay (docs/bk/HELP.md): build what a remote collaborator sends, report back.
-# Hand-run only: nothing here watches a folder or pushes by itself.
+# Hand-run only: nothing here watches a folder, and every push is a command you typed.
 BK = python3 scripts/bk_relay.py
+
+bk-ship:     ## pull the newest inbox bundle and push its branch; CI builds it (nothing to install)
+	$(BK) ship
 
 bk-doctor:   ## what is installed, what is missing, how to fix it
 	$(BK) doctor
 
-bk:          ## pull the newest inbox bundle, build, write ~/bk_run/outbox/latest.md
+bk:          ## pull the newest inbox bundle, build HERE, write ~/bk_run/outbox/latest.md
 	$(BK) round $(ARGS)
 
 bk-pull:     ## show + fast-forward the newest inbox bundle (no build)

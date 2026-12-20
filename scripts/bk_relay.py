@@ -3,12 +3,14 @@
 
 The collaborator (a model session with no Lean + mathlib of its own, and no
 push access) leaves git bundles in an inbox folder. You run one command here;
-it shows what came in, builds it with the real toolchain, and writes a report
-to an outbox folder that the collaborator can read. Nothing runs unless you
-run it: there is no watcher, and nothing is pushed.
+it shows what came in and either pushes the branch so CI builds it (`ship`)
+or builds it here and writes a report to an outbox folder (`round`). The
+collaborator reads CI's public log, or the report. Nothing runs unless you run
+it: there is no watcher.
 
+    make bk-ship       pull the newest bundle and push its branch; CI builds it
     make bk-doctor     what is installed, what is missing, how to fix it
-    make bk            pull the newest bundle, build, write the report
+    make bk            pull the newest bundle, build here, write the report
     make bk-pull       only show + fast-forward what is in the inbox
     make bk-check      only build + report on the current checkout
     make bk-job JOB=x  run a named long computation from bk/jobs.toml
@@ -256,8 +258,9 @@ def doctor() -> int:
     row("git", tool_version(["git", "--version"]), "xcode-select --install")
     row("uv", tool_version(["uv", "--version"]),
         "curl -LsSf https://astral.sh/uv/install.sh | sh")
-    row("elan", tool_version(["elan", "--version"]),
-        "curl https://elan.lean-lang.org/elan-init.sh -sSf | sh   (then open a new terminal)")
+    elan_fix = ("brew install elan-init" if sys.platform == "darwin" and shutil.which("brew")
+                else "see https://lean-lang.org/install/ (elan), then open a new terminal")
+    row("elan", tool_version(["elan", "--version"]), elan_fix)
     lake = tool_version(["lake", "--version"], cwd=FORMAL)
     row(f"lake / Lean ({want})", lake, "installed by elan on first `lake` call in formal/")
     row("mathlib oleans (formal/.lake)", "present" if mathlib_built() else None,
@@ -367,11 +370,55 @@ def pull() -> int:
     return 0
 
 
+def ship() -> int:
+    """Pull the newest bundle, then push that branch to origin so CI builds it.
+    Hand-run: the incoming commits are printed by pull() before anything moves."""
+    if pull() != 0:
+        return 1
+    name = branch()
+    if name in ("main", "master"):
+        print(f"on `{name}`: the default branch is not pushed from here; nothing shipped.")
+        return 0
+    step = sh(["git", "push", "-u", "origin", name], name="push")
+    if step.ok:
+        code, url = git("remote", "get-url", "origin")
+        if code == 0:
+            print(f"CI: {url.removesuffix('.git')}/actions  (branch {name})")
+    return 0 if step.ok else 1
+
+
 # ---------------------------------------------------------------- check
 
 
 def scratch_files() -> list[Path]:
     return sorted(SCRATCH.glob("*.lean")) if SCRATCH.exists() else []
+
+
+def scratch_steps(limit: float | None = None) -> list[Step]:
+    """Compile each bk/scratch file by itself; one Step per file."""
+    files = scratch_files()
+    if not files:
+        return [Step("scratch", [], None, 0.0, "", "no files in bk/scratch/")]
+    steps = []
+    for f in files:
+        step = sh(["lake", "env", "lean", str(f)], cwd=FORMAL,
+                  name=f"scratch/{f.name}", timeout=limit)
+        if step.ok and "declaration uses 'sorry'" in step.output.replace("`", "'"):
+            step.note = "compiles, with `sorry` (see the warnings below)"
+        steps.append(step)
+    return steps
+
+
+def scratch() -> int:
+    """Only the scratch files, verdicts on stdout (the CI step)."""
+    rep = Report(f"bk-scratch — `{short_sha()}`")
+    rep.steps = scratch_steps()
+    print("\n" + "=" * 60)
+    for s in rep.steps:
+        hole = " (with sorry)" if s.note.startswith("compiles") else ""
+        print(f"SCRATCH {s.name}: {s.verdict}{hole}")
+    print(rep.summary())
+    return 1 if rep.failed() else 0
 
 
 def export_branch(name: str) -> str:
@@ -405,15 +452,7 @@ def check(*, fast: bool, timeout_min: float) -> int:
             rep.steps.append(Step(label, [], None, 0.0, "", "skipped: no Lean toolchain"))
     else:
         rep.steps.append(sh(["lake", "build"], cwd=FORMAL, name="lake build", timeout=limit))
-        files = scratch_files()
-        if not files:
-            rep.steps.append(Step("scratch", [], None, 0.0, "", "no files in bk/scratch/"))
-        for f in files:
-            step = sh(["lake", "env", "lean", str(f)], cwd=FORMAL,
-                      name=f"scratch/{f.name}", timeout=limit)
-            if step.ok and "declaration uses 'sorry'" in step.output:
-                step.note = "compiles, with `sorry` (see the warnings below)"
-            rep.steps.append(step)
+        rep.steps += scratch_steps(limit)
 
     uv = shutil.which("uv")
     if uv is None:
@@ -523,6 +562,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("doctor")
     sub.add_parser("pull")
     sub.add_parser("status")
+    sub.add_parser("scratch")
+    sub.add_parser("ship")
     for name in ("check", "round"):
         p = sub.add_parser(name)
         p.add_argument("--fast", action="store_true", help="skip ruff and pytest")
@@ -537,6 +578,10 @@ def main(argv: list[str] | None = None) -> int:
         return pull()
     if args.cmd == "status":
         return status()
+    if args.cmd == "scratch":
+        return scratch()
+    if args.cmd == "ship":
+        return ship()
     if args.cmd == "job":
         return job(args.name)
     if args.cmd == "round" and pull() != 0:

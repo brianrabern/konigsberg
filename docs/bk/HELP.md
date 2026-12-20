@@ -13,7 +13,7 @@ Target: G 9-critical, Δ = 9, ω ≤ 5 gives a contradiction. In Lean:
 
 | Step | Statement | Status | Where (bkdb) |
 |---|---|---|---|
-| 0 | Colouring lemmas that need no minimality: Cranston–Rabern Lemma 6(a), component form of 5(a), degree bounds of the uncoloured vertex | Lean-checked with a core Lean built from source; not yet with the pinned toolchain | here: `Literature/Coloring/CranstonRabern_PartitionColoringLemmas` |
+| 0 | Colouring lemmas that need no minimality: Cranston–Rabern Lemma 6(a), component form of 5(a), degree bounds of the uncoloured vertex | **Lean-checked** with the pinned toolchain (Lean 4.31.0, CI run on commit `b80874e`, 20 Dec 2026; live axiom gate: propext, Classical.choice, Quot.sound) | here: `Literature/Coloring/CranstonRabern_PartitionColoringLemmas` |
 | 1 | K6 follows if no club is the first to be exhausted in a rule-following move sequence (Lemma 9′) | argued | `docs/K6_REDUCTION.md` |
 | 2 | 3-part clubs are not the first (Proposition L9) | argued; read by one referee agent | `docs/LEMMA9_AUDIT.md` |
 | 3 | K2 clubs are not the first: 189 club-local cases | case list argued; 189 of 189 refuted by computation after four clause errors were found and fixed; five cases also need hand lemmas (virtual moves, the shared exit club), argued | `research/swap/hist/K2X.md` |
@@ -22,30 +22,37 @@ Target: G 9-critical, Δ = 9, ω ≤ 5 gives a contradiction. In Lean:
 Taken as given: Rabern's catalogue of reducible configurations. Not done: any
 step in Lean beyond step 0; a second implementation of step 3; a person's reading.
 
-## One-time setup
-
-The relay ships in the first bundle, so the first fetch is by hand:
-
-    cd ~/Code/konigsberg
-    git fetch ~/bk_run/inbox/konigsberg_k6.bundle bk-k6-at-nine:bk-k6-at-nine
-    git checkout bk-k6-at-nine
-    make bk-doctor          # lists what is missing, with the command for each
-    make setup              # uv, nauty, elan toolchain, mathlib cache (about 5 GB), lake build
-
 ## Each round
 
-    make bk                 # pull newest bundle from ~/bk_run/inbox, build, report
+The collaborator leaves a bundle in `~/bk_run/inbox/`. Two ways to build it.
 
-It prints the incoming commits and files before it checks them out, builds the
-library, compiles each file in `bk/scratch/` separately, runs the gates, and
-writes `~/bk_run/outbox/latest.md`. The collaborator reads that file. You do not
-need to paste anything; say "ran it" in the chat.
+**Through CI (nothing to install).**
 
+    make bk-ship            # shows the incoming commits, fast-forwards, pushes the branch
+
+GitHub then builds the library against mathlib, runs the gates, and compiles
+each file in `bk/scratch/` by itself (one `SCRATCH <file>: <verdict>` line; a
+failing scratch file does not fail the job). The repository is public, so the
+collaborator reads the run's log directly. About four minutes a round. You do
+not need to paste anything; say "shipped" in the chat.
+
+**Here (optional; for many rounds in a row, or offline).**
+
+    make bk-doctor          # what is missing, with the command for each
+    make setup              # once: python, nauty, mathlib cache (about 5 GB), lake build
+    make bk                 # pull, build here, write ~/bk_run/outbox/latest.md
+
+`make setup` needs elan first; the doctor prints the install command.
 `make bk-check ARGS=--fast` skips ruff and pytest. `make bk-status` shows both folders.
+
+The relay ships in the bundle itself, so the very first pull is by hand:
+
+    cd ~/Code/konigsberg && git checkout bk-k6-at-nine
+    git pull ~/bk_run/inbox/konigsberg_k6.bundle bk-k6-at-nine && git push
 
 ## The four things only you can do, most valuable first
 
-1. **Compile.** `make bk`, whenever a bundle arrives. This is what turns
+1. **Compile.** `make bk-ship`, whenever a bundle arrives. This is what turns
    "written without a compiler" into "checked by Lean 4.31 + mathlib", and it is
    the only way the formalisation of the minimality lemmas can proceed.
 2. **Read.** `docs/bk/READING.md` is a queue of short units, smallest first.
@@ -54,15 +61,16 @@ need to paste anything; say "ran it" in the chat.
 3. **Compute.** `make bk-job` lists the long runs; `make bk-job JOB=k2-rerun-A`
    runs one. A re-run on a second machine is a reproduction, not a second
    implementation, and the report should say so.
-4. **Publish.** `make bk-push` pushes the current branch (CI then builds it on
-   a clean machine). Sending the chain to Dan Cranston is yours to decide.
+4. **Publish.** Merge the branch into `main` when a round is worth keeping.
+   Sending the chain to Dan Cranston is yours to decide.
 
 ## What the relay will not do
 
-It has no watch mode and never pushes. Every build of delivered code starts
-with a command you typed, after the incoming commits were shown to you. Keep it
-that way: a loop that built whatever arrived would give the sender unreviewed
-code execution on this machine.
+It has no watch mode. Every pull, push and build of delivered code starts with
+a command you typed, after the incoming commits and files were printed; it
+only fast-forwards, refuses a dirty tree, and never pushes `main`. Keep it
+that way: a loop that built or pushed whatever arrived would give the sender
+unreviewed code execution on this machine and write access to the repository.
 
 ## Layout
 
