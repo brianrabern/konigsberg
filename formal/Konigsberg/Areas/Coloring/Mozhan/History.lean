@@ -26,7 +26,7 @@ obtained from the K4 at `m2` by `Hist.club_after`.  `Hist.lemma_S_consec` is the
 that enter one after the other (patterns I and III of the note): there the only hypotheses are
 the two K4s, the two moves, that `g` has never moved, and the K2 component that `n` enters.
 `Hist.lemma_S'`, `Hist.lemma_X`, `Hist.lemma_K` are Lemma S′, Lemma X = X2 and Lemma K in the
-same form.
+same form, and `Hist.prop_III` is Proposition III of the note with its binding step.
 -/
 
 import Konigsberg.Areas.Coloring.Mozhan.Witness
@@ -501,5 +501,71 @@ theorem Hist.lemma_S_consec (H : Hist adj) (symm : ∀ x y, adj x y → adj y x)
     ((hK1 e).2 (Or.inl rfl)) ((hK1 n).2 (Or.inr (Or.inl rfl)))
     ((hK1 g).2 (Or.inr (Or.inr (Or.inl rfl)))) ((hK1 r).2 (Or.inr (Or.inr (Or.inr rfl))))
     hpe den deg der dng dnr dgr hK2 hpn dnw dgw drw hmv hto hg hD hnv av lv hclub
+
+/-- **Proposition III from a move sequence** (pattern III of the note, the club R idle between
+the first entry and its first send).  At time `t1` the vertices `e1`, `b` are in the active
+component, in the bipartite part, and `{e2, e3, c}` is a K3 whole component of the 3-part `q`.
+At time `m1` the K4 of R is `{e2, e3, c, h}` and `e2` moves into the bipartite part, entering the
+K2 component `{e1, b}`; `e3` has never moved and is adjacent to `e1` (it enters `{e1, e2}` later).
+Then `{e1, b, e2, e3, c, h}` is a K6. -/
+theorem Hist.prop_III (H : Hist adj) (symm : ∀ x y, adj x y → adj y x) (irrefl : ∀ x, ¬ adj x x)
+    (hno : NoCol adj Col8) (q : Fin 3) (hq : q = 0 ∨ q = 1)
+    (t1 m1 : Nat) (ht1 : t1 ≤ H.N) (hm1 : m1 < H.N) (e1 b e2 e3 c h : V)
+    (a1e : H.act t1 e1) (a1b : H.act t1 b) (l1e : H.loc t1 e1 = 2)
+    (hc1 : IsClubAt adj (H.loc t1) q e2 e3 c)
+    (hK : ∀ z, H.act m1 z ↔ (z = e2 ∨ z = e3 ∨ z = c ∨ z = h)) (hpe : H.loc m1 e2 = q)
+    (d23 : e2 ≠ e3) (d2c : e2 ≠ c) (d2h : e2 ≠ h) (d3c : e3 ≠ c) (d3h : e3 ≠ h) (dch : c ≠ h)
+    (hmv : H.mv m1 = e2) (hto : H.loc (m1 + 1) e2 = 2)
+    (hD : IsEdgeAt adj (H.loc m1) e1 b) (h21 : adj e2 e1) (h2b : adj e2 b)
+    (hu3 : ∀ s, s < m1 → H.mv s ≠ e3) (h31 : adj e3 e1) :
+    IsK6 adj e1 b e2 e3 c h := by
+  have hq2 : q ≠ 2 := by
+    rcases hq with h | h <;> rw [h] <;> decide
+  have hm : m1 ≤ H.N := Nat.le_of_lt hm1
+  have hm' : m1 + 1 ≤ H.N := Nat.succ_le_of_lt hm1
+  have a2 : H.act m1 e2 := (hK e2).2 (Or.inl rfl)
+  have a3 : H.act m1 e3 := (hK e3).2 (Or.inr (Or.inl rfl))
+  have ac : H.act m1 c := (hK c).2 (Or.inr (Or.inr (Or.inl rfl)))
+  have ah : H.act m1 h := (hK h).2 (Or.inr (Or.inr (Or.inr rfl)))
+  have lm : ∀ x, H.act m1 x → H.loc m1 x ≠ 2 := by
+    intro x hx
+    rw [(H.act_part m1 hm x e2 hx a2).trans hpe]
+    exact hq2
+  have h23 : adj e2 e3 := H.act_clique m1 hm e2 e3 a2 a3 (lm e2 a2) d23
+  have h2c : adj e2 c := H.act_clique m1 hm e2 c a2 ac (lm e2 a2) d2c
+  have h2h : adj e2 h := H.act_clique m1 hm e2 h a2 ah (lm e2 a2) d2h
+  have h3c : adj e3 c := H.act_clique m1 hm e3 c a3 ac (lm e3 a3) d3c
+  have h3h : adj e3 h := H.act_clique m1 hm e3 h a3 ah (lm e3 a3) d3h
+  have hch : adj c h := H.act_clique m1 hm c h ac ah (lm c ac) dch
+  -- binding: e3 ~ b, by Pairing at m1
+  have hmvloc : H.loc m1 (H.mv m1) ≠ 2 := by rw [hmv]; exact lm e2 a2
+  have hmvto : H.loc (m1 + 1) (H.mv m1) = 2 := by rw [hmv]; exact hto
+  have h3b : adj e3 b := (H.good m1 hm e3 a3).pair_of_adj symm irrefl hno (lm e3 a3) e1 b hD
+    (H.deg2 m1 hm1 hmvloc hmvto e3 a3 hu3) h31
+  have h12 : adj e1 e2 := symm e2 e1 h21
+  have h13 : adj e1 e3 := symm e3 e1 h31
+  have hb2 : adj b e2 := symm e2 b h2b
+  have hb3 : adj b e3 := symm e3 b h3b
+  -- the views of e1 and b at t1
+  have n1 : H.loc t1 e1 ≠ q := by rw [l1e]; exact fun h => hq2 h.symm
+  have n1b : H.loc t1 b ≠ q := by
+    rw [H.act_part t1 ht1 b e1 a1b a1e, l1e]
+    exact fun h => hq2 h.symm
+  have h1c : adj e1 c := (H.good t1 ht1 e1 a1e).join symm irrefl hno q hq n1 e2 e3 c hc1
+    (H.deg4 t1 ht1 e1 a1e q hq2 n1) h12 h13
+  have hbc : adj b c := (H.good t1 ht1 b a1b).join symm irrefl hno q hq n1b e2 e3 c hc1
+    (H.deg4 t1 ht1 b a1b q hq2 n1b) hb2 hb3
+  -- the views of e1 and b after e2 has entered
+  have hc2 : IsClubAt adj (H.loc (m1 + 1)) q e3 c h :=
+    H.club_after m1 hm1 q hq2 e2 e3 c h hmv hK hpe d23 d2c d2h d3c d3h dch
+  obtain ⟨b1, k1⟩ := H.enter irrefl m1 hm1 e2 e1 hmv hto hD.1 h21
+  obtain ⟨bb, kb⟩ := H.enter irrefl m1 hm1 e2 b hmv hto hD.2.1 h2b
+  have n2 : H.loc (m1 + 1) e1 ≠ q := by rw [k1]; exact fun h => hq2 h.symm
+  have n2b : H.loc (m1 + 1) b ≠ q := by rw [kb]; exact fun h => hq2 h.symm
+  have h1h : adj e1 h := (H.good (m1 + 1) hm' e1 b1).join symm irrefl hno q hq n2 e3 c h hc2
+    (H.deg4 (m1 + 1) hm' e1 b1 q hq2 n2) h13 h1c
+  have hbh : adj b h := (H.good (m1 + 1) hm' b bb).join symm irrefl hno q hq n2b e3 c h hc2
+    (H.deg4 (m1 + 1) hm' b bb q hq2 n2b) hb3 hbc
+  exact ⟨hD.2.2.1, h12, h13, h1c, h1h, hb2, hb3, hbc, hbh, h23, h2c, h2h, h3c, h3h, hch⟩
 
 end Konigsberg.Areas.Coloring.Mozhan
