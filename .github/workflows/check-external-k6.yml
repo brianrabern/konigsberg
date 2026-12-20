@@ -65,8 +65,11 @@ jobs:
           #print axioms BK9.K6Free.Optimal.degIn_J_le_six
           #print axioms BK9.K6Free.Optimal.degIn_R_of_six
           #print axioms BK9.K6Free.Optimal.exists_crit_five_six
+          #print axioms BK9.K6Free.Optimal.not_colOn_cross_of_six
+          #print axioms BK9.K6Free.Optimal.swap_le
           LEAN
-          lake build BK9.Cross 2>&1 | tail -40
+          set -o pipefail
+          lake build BK9.Cross 2>&1 | tail -60
           lake env lean CrossAudit.lean
       - name: independent replay of the proof terms (their verify.sh)
         continue-on-error: true

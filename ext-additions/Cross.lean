@@ -14,7 +14,13 @@ With `Δ ≤ 9` this bounds the degree in `J = A + h` of **every** vertex of `J`
 * `Optimal.degIn_J_le_six`: every vertex of `J` has at most six neighbours in `J`;
 * `Optimal.degIn_R_of_six`: a vertex of `A` with six neighbours in `J` has exactly three in `R`;
 * `Optimal.exists_crit_five_six`: `J` has a vertex-critical subset `S` (not 5-colourable, every
-  `S - v` is) in which every vertex has five or six neighbours.
+  `S - v` is) in which every vertex has five or six neighbours;
+* `Optimal.not_colOn_cross_of_six` (uses `K₆`-freeness): for a vertex `v` of `A` with six
+  neighbours in `J`, `R + v` is not 3-colourable.  So the three neighbours of `v` in `R` receive
+  three different colours in every 3-colouring of `R`, as they do for the hole.
+
+It also has the exchange of a vertex of `A` with a vertex of `R` (`Feasible.swap`, `cost_swap`,
+`Optimal.swap_le`), which no later statement here uses yet.
 
 So `G[S]` is a 6-critical graph of maximum degree at most 6: the setting of the theorems of
 Gallai, Kostochka–Yancey and Kostochka–Rabern–Stiebitz on critical graphs with `χ = Δ`.
@@ -71,16 +77,6 @@ theorem Optimal.degIn_cross_le (ho : Optimal G U h A R) {v : V} (hv : v ∈ A)
   have h2 := cost_cross (G := G) hv hvR
   omega
 
-variable [Fintype V]
-
-/-- The neighbours of a vertex of `A` in `J = A + h` and in `R` are at most its degree. -/
-theorem Feasible.degIn_J_add_le (hf : Feasible G U h A R) (v : V) :
-    degIn G (insert h A) v + degIn G R v ≤ G.degree v := by
-  have hdis : Disjoint (insert h A) R :=
-    disjoint_insert_left.mpr ⟨hf.notMem_right, hf.2.2.1⟩
-  rw [← degIn_union hdis]
-  exact degIn_le_degree _ _
-
 /-- A vertex of `A` that cannot join `R` has at least three neighbours in `R`. -/
 theorem Feasible.three_le_of_not_colOn (hf : Feasible G U h A R) {v : V} (hv : v ∈ A)
     (hc : ¬ ColOn G (insert v R) 3) : 3 ≤ degIn G R v := by
@@ -91,6 +87,97 @@ theorem Feasible.three_le_of_not_colOn (hf : Feasible G U h A R) {v : V} (hv : v
     exact hf.2.2.2.2
   · rw [degIn_insert_self]
     exact not_le.mp hlt
+
+omit [DecidableRel G.Adj] in
+/-- Exchanging a vertex `v` of `A` with a vertex `u` of `R`. -/
+theorem Feasible.swap (hf : Feasible G U h A R) {v u : V} (hv : v ∈ A) (hu : u ∈ R)
+    (hA : ColOn G (insert u (A.erase v)) 5) (hR : ColOn G (insert v (R.erase u)) 3) :
+    Feasible G U h (insert u (A.erase v)) (insert v (R.erase u)) := by
+  have huA : u ∉ A := fun h' => disjoint_left.mp hf.2.2.1 h' hu
+  refine ⟨hf.1, ?_, ?_, hA, hR⟩
+  · rw [← hf.2.1]
+    ext x
+    simp only [mem_union, mem_insert, mem_erase]
+    constructor
+    · rintro ((rfl | ⟨-, hx⟩) | (rfl | ⟨-, hx⟩))
+      · exact Or.inr hu
+      · exact Or.inl hx
+      · exact Or.inl hv
+      · exact Or.inr hx
+    · rintro (hx | hx)
+      · by_cases hxv : x = v
+        · exact Or.inr (Or.inl hxv)
+        · exact Or.inl (Or.inr ⟨hxv, hx⟩)
+      · by_cases hxu : x = u
+        · exact Or.inl (Or.inl hxu)
+        · exact Or.inr (Or.inr ⟨hxu, hx⟩)
+  · rw [disjoint_left]
+    intro x hx hx'
+    rcases mem_insert.mp hx with rfl | hxA
+    · rcases mem_insert.mp hx' with rfl | hxR
+      · exact huA hv
+      · exact (mem_erase.mp hxR).1 rfl
+    · rcases mem_insert.mp hx' with rfl | hxR
+      · exact (mem_erase.mp hxA).1 rfl
+      · exact disjoint_left.mp hf.2.2.1 (mem_erase.mp hxA).2 (mem_erase.mp hxR).2
+
+/-- The cost after exchanging `v ∈ A` with `u ∈ R`. -/
+theorem cost_swap {v u : V} (hv : v ∈ A) (hu : u ∈ R) (hvR : v ∉ R) (huA : u ∉ A) :
+    cost G (insert u (A.erase v)) (insert v (R.erase u))
+        + 2 * (degIn G A v : ℤ) + 2 * (degIn G R u : ℤ) + (if G.Adj u v then 4 else 0)
+      = cost G A R + 2 * (degIn G A u : ℤ) + 2 * (degIn G R v : ℤ) := by
+  have huA' : u ∉ A.erase v := fun h => huA (mem_erase.mp h).2
+  have hvR' : v ∉ R.erase u := fun h => hvR (mem_erase.mp h).2
+  have a1 := e2_insert (G := G) huA'
+  have a2 := e2_erase (G := G) hv
+  have a3 : degIn G (insert v (A.erase v)) u
+      = degIn G (A.erase v) u + if G.Adj u v then 1 else 0 :=
+    degIn_insert_of_notMem (notMem_erase v A)
+  rw [insert_erase hv] at a3
+  have r1 := e2_insert (G := G) hvR'
+  have r2 := e2_erase (G := G) hu
+  have r3 : degIn G (insert u (R.erase u)) v
+      = degIn G (R.erase u) v + if G.Adj v u then 1 else 0 :=
+    degIn_insert_of_notMem (notMem_erase u R)
+  rw [insert_erase hu] at r3
+  have c0 : 0 < A.card := card_pos.mpr ⟨v, hv⟩
+  have c1 : (insert u (A.erase v)).card = A.card := by
+    rw [card_insert_of_notMem huA', card_erase_of_mem hv]
+    omega
+  unfold cost
+  by_cases hadj : G.Adj u v
+  · rw [if_pos hadj] at a3
+    rw [if_pos hadj.symm] at r3
+    rw [if_pos hadj]
+    omega
+  · rw [if_neg hadj] at a3
+    rw [if_neg fun h => hadj h.symm] at r3
+    rw [if_neg hadj]
+    omega
+
+/-- At an optimum, an exchange that keeps both sides colourable does not lower the cost. -/
+theorem Optimal.swap_le (ho : Optimal G U h A R) {v u : V} (hv : v ∈ A) (hu : u ∈ R)
+    (hA : ColOn G (insert u (A.erase v)) 5) (hR : ColOn G (insert v (R.erase u)) 3) :
+    degIn G A v + degIn G R u + (if G.Adj u v then 2 else 0) ≤ degIn G A u + degIn G R v := by
+  have hvR : v ∉ R := disjoint_left.mp ho.1.2.2.1 hv
+  have huA : u ∉ A := fun h' => disjoint_left.mp ho.1.2.2.1 h' hu
+  have h1 := ho.2 _ _ _ (ho.1.swap hv hu hA hR)
+  have h2 := cost_swap (G := G) hv hu hvR huA
+  by_cases hadj : G.Adj u v
+  · rw [if_pos hadj] at h2 ⊢
+    omega
+  · rw [if_neg hadj] at h2 ⊢
+    omega
+
+variable [Fintype V]
+
+/-- The neighbours of a vertex of `A` in `J = A + h` and in `R` are at most its degree. -/
+theorem Feasible.degIn_J_add_le (hf : Feasible G U h A R) (v : V) :
+    degIn G (insert h A) v + degIn G R v ≤ G.degree v := by
+  have hdis : Disjoint (insert h A) R :=
+    disjoint_insert_left.mpr ⟨hf.notMem_right, hf.2.2.1⟩
+  rw [← degIn_union hdis]
+  exact degIn_le_degree _ _
 
 /-- **Every vertex of `J = A + h` has at most six neighbours in `J`**, whether or not `J - v` is
 5-colourable. -/
@@ -122,6 +209,35 @@ theorem Optimal.degIn_R_of_six (hΔ : ∀ v, G.degree v ≤ 9) (ho : Optimal G U
     split_ifs at hins <;> omega
   · have h3 := ho.1.three_le_of_not_colOn hvA hc
     omega
+
+/-- **A vertex of `A` with six neighbours in `J` cannot join `R`.**  Otherwise the move is free,
+and afterwards the hole has only five neighbours in `A`, which gives a `K₆`. -/
+theorem Optimal.not_colOn_cross_of_six (hU : Crit G 8 U) (hΔ : ∀ v, G.degree v ≤ 9)
+    (hK : G.CliqueFree 6) (ho : Optimal G U h A R) {v : V} (hvA : v ∈ A)
+    (h6 : degIn G (insert h A) v = 6) : ¬ ColOn G (insert v R) 3 := by
+  intro hc
+  have hvR : v ∉ R := disjoint_left.mp ho.1.2.2.1 hvA
+  have hR3 := ho.degIn_R_of_six hΔ hvA h6
+  have hins : degIn G (insert h A) v = degIn G A v + if G.Adj v h then 1 else 0 :=
+    degIn_insert_of_notMem ho.1.notMem_left
+  have hle := ho.degIn_cross_le hvA hc
+  have hcost := cost_cross (G := G) hvA hvR
+  have hadj : G.Adj v h := by
+    by_contra hn
+    rw [if_neg hn] at hins
+    omega
+  rw [if_pos hadj] at hins
+  have ho' : Optimal G U h (A.erase v) (insert v R) := by
+    refine ⟨ho.1.cross hvA hc, fun h' A' R' hf => ?_⟩
+    have hmin := ho.2 h' A' R' hf
+    omega
+  have h1 := (ho.hole_degrees hU hΔ hK).1
+  have h2 := (ho'.hole_degrees hU hΔ hK).1
+  have h3 : degIn G (insert v (A.erase v)) h
+      = degIn G (A.erase v) h + if G.Adj h v then 1 else 0 :=
+    degIn_insert_of_notMem (notMem_erase v A)
+  rw [insert_erase hvA, if_pos hadj.symm] at h3
+  omega
 
 /-- **A 6-critical subgraph of `J` with all degrees five or six.**  `J = A + h` contains a set `S`
 that is not 5-colourable, every `S - v` is, and every vertex of `S` has five or six neighbours in
