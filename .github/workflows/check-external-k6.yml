@@ -52,6 +52,22 @@ jobs:
           #print axioms ours_k6
           LEAN
           lake env lean Ours.lean
+      - uses: actions/checkout@v4
+        with:
+          path: ours
+          persist-credentials: false
+      - name: our additions on top of their proof (BK9/Cross.lean)
+        working-directory: ext/proofs/k6-free
+        run: |
+          cp ../../../ours/ext-additions/Cross.lean BK9/Cross.lean
+          cat > CrossAudit.lean <<'LEAN'
+          import BK9.Cross
+          #print axioms BK9.K6Free.Optimal.degIn_J_le_six
+          #print axioms BK9.K6Free.Optimal.degIn_R_of_six
+          #print axioms BK9.K6Free.Optimal.exists_crit_five_six
+          LEAN
+          lake build BK9.Cross 2>&1 | tail -40
+          lake env lean CrossAudit.lean
       - name: independent replay of the proof terms (their verify.sh)
         continue-on-error: true
         working-directory: ext/proofs/k6-free
