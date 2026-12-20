@@ -99,6 +99,20 @@ jobs:
         continue-on-error: true
         working-directory: ext/proofs/k6-free
         run: bash verify.sh
+      - name: the first step for any split, and the split 6 + 2 (BK9/Split.lean, ours, on their unpatched files)
+        working-directory: ext/proofs/k6-free
+        run: |
+          cp ../../../ours/ext-additions/Split.lean BK9/Split.lean
+          cat > SplitAudit.lean <<'LEAN'
+          import BK9.Split
+          #print axioms BK9.Split.Opt.hole_left
+          #print axioms BK9.Split.Opt.six_two_removable
+          #print axioms BK9.Split.Opt.six_two_of_high
+          #print axioms BK9.Split.k7_or_seven_two
+          LEAN
+          set -o pipefail
+          lake build BK9.Split 2>&1 | tail -150
+          lake env lean SplitAudit.lean
       - name: K6 through an optimal hole (their proof with one hypothesis weakened by ext-additions/holefree_patch.py; last step, edits the checkout)
         working-directory: ext/proofs/k6-free
         run: |

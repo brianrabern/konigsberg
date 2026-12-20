@@ -5,7 +5,8 @@ The proof assumes `G.CliqueFree 6` and uses it in exactly three places (twice in
 Witnesses.lean), each time for a 6-clique that contains the hole of an optimal state of the 8-critical set.
 This script replaces the hypothesis by exactly that:
 
-    HoleFree G := for every 8-critical U and optimal state (h, A, R) of U, no 6-clique contains h.
+    HoleFree G := for every 8-critical U and optimal state (h, A, R) of U, no 6-clique Q contains h in one
+                  of three ways (HoleCfg): d_A(h) = 5; or Q inside A + h; or Q = h + N_R(h) + two vertices.
 
 Nothing else in the proof changes.  Usage: holefree_patch.py <path to proofs/k6-free>.  Fails if the text it
 expects is not there.  The proof itself is not ours and is not stored in this repository.
@@ -15,10 +16,17 @@ import sys
 
 root = pathlib.Path(sys.argv[1])
 OLD, NEW = "(hK : G.CliqueFree 6)", "(hK : HoleFree G)"
-DEF = """/-- (Added by holefree_patch.py.)  No hole of an optimal state of an 8-critical set lies in a 6-clique. -/
+DEF = """/-- (Added by holefree_patch.py.)  The three ways in which the proof meets a 6-clique `Q` through the
+hole `h` of a state `(h, A, R)`: the hole has exactly five neighbours in `A`; or `Q` lies inside `A + h`;
+or `Q` is the hole, its neighbours in `R`, and two more vertices. -/
+def HoleCfg (G : SimpleGraph V) [DecidableRel G.Adj] (h : V) (A R Q : Finset V) : Prop :=
+  degIn G A h = 5 ∨ Q ⊆ insert h A ∨ ∃ p t : V, Q = insert t (insert p (insert h (anchors G R h)))
+
+/-- (Added by holefree_patch.py.)  No hole of an optimal state of an 8-critical set lies in a 6-clique
+in one of the three ways of `HoleCfg`. -/
 def HoleFree (G : SimpleGraph V) [DecidableRel G.Adj] : Prop :=
   ∀ (U : Finset V) (h : V) (A R : Finset V), Crit G 8 U → Optimal G U h A R →
-    ∀ Q : Finset V, h ∈ Q → ¬ G.IsNClique 6 Q
+    ∀ Q : Finset V, h ∈ Q → G.IsNClique 6 Q → ¬ HoleCfg G h A R Q
 
 omit [DecidableRel G.Adj] in
 /-- (Added.)  A clique inside a `k`-colourable set has at most `k` vertices. -/
@@ -61,13 +69,13 @@ for f, n in expected.items():
             ("/-! ### The propagation step -/", DEF + "/-! ### The propagation step -/", 1),
             ("obtain ⟨Q, -, -, hQ, -⟩ := tight_clique (k := 5)", "obtain ⟨Q, -, hhQ, hQ, -⟩ := tight_clique (k := 5)", 1),
             ("obtain ⟨Q, -, hQ⟩ := hM (insert h A)", "obtain ⟨Q, hQJ, hQ⟩ := hM (insert h A)", 1),
-            ("    exact hK Q hQ\n  omega", "    exact hK U h A R hU ho Q hhQ hQ\n  omega", 1),
-            ("  exact hK Q hQ\n\n", "  exact hK U h A R hU ho Q (hole_mem_of_clique_six ho.1 hQJ hQ) hQ\n\n", 1),
+            ("    exact hK Q hQ\n  omega", "    exact hK U h A R hU ho Q hhQ hQ (Or.inl heq)\n  omega", 1),
+            ("  exact hK Q hQ\n\n", "  exact hK U h A R hU ho Q (hole_mem_of_clique_six ho.1 hQJ hQ) hQ (Or.inr (Or.inl hQJ))\n\n", 1),
         ]
     if f == "BK9/Witnesses.lean":
         edits = [
             ("refine hK (insert t' (insert p (markSet G R' z))) ⟨?_, ?_⟩",
-             "refine hK U z A' R' hU ho' (insert t' (insert p (markSet G R' z)))\n      (mem_insert_of_mem (mem_insert_of_mem self_mem_markSet)) ⟨?_, ?_⟩", 1),
+             "refine hK U z A' R' hU ho' (insert t' (insert p (markSet G R' z)))\n      (mem_insert_of_mem (mem_insert_of_mem self_mem_markSet)) ⟨?_, ?_⟩\n      (Or.inr (Or.inr ⟨p, t', rfl⟩))", 1),
         ]
     for a, b, k in edits:
         assert s.count(a) == k, (f, a, s.count(a))
