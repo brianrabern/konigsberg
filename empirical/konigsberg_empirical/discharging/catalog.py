@@ -1,13 +1,13 @@
 """Rabern BK catalog loader + mechanical cover of v1 local types.
 
-``rabern_bk_catalog.toml`` is not valid TOML (graph6 cores contain raw
-backslashes). Load with a line parser. Cover is ``core_forced_in_type``,
-not induced-subgraph-of-graph6: v1 survivors are degree signatures.
+Cover is ``core_forced_in_type``, not induced-subgraph-of-graph6: v1
+survivors are degree signatures. Catalog TOML escapes graph6 backslashes.
 """
 
 from __future__ import annotations
 
 import re
+import tomllib
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -59,7 +59,10 @@ def _catalog_path() -> Path:
 def _unquote(raw: str) -> str:
     s = raw.strip()
     if len(s) >= 2 and s[0] == s[-1] and s[0] in {'"', "'"}:
-        return s[1:-1]
+        inner = s[1:-1]
+        if s[0] == '"':
+            return inner.replace("\\\\", "\\").replace('\\"', '"')
+        return inner
     return s
 
 
@@ -72,18 +75,21 @@ def _reducers_of(source: str, note: str) -> frozenset[str]:
     return frozenset(p.strip().lower() for p in blob.split("/") if p.strip())
 
 
-def _entry_from_fields(fields: dict[str, str]) -> CatalogEntry | None:
-    core = fields.get("core", "")
+def _entry_from_mapping(row: dict) -> CatalogEntry | None:
+    core = str(row.get("core", "") or "")
     if not core:
         return None
-    deg_raw = fields.get("degrees", "")
-    degrees = tuple(int(x) for x in re.findall(r"-?\d+", deg_raw))
-    d_raw = fields.get("D", "").strip()
-    d_val = int(d_raw) if d_raw.isdigit() else None
-    source = fields.get("source", "")
-    note = fields.get("note", "")
+    deg_raw = row.get("degrees", ())
+    if isinstance(deg_raw, str):
+        degrees = tuple(int(x) for x in re.findall(r"-?\d+", deg_raw))
+    else:
+        degrees = tuple(int(x) for x in deg_raw)
+    d_raw = row.get("D")
+    d_val = int(d_raw) if d_raw is not None and str(d_raw).isdigit() else None
+    source = str(row.get("source", "") or "")
+    note = str(row.get("note", "") or "")
     return CatalogEntry(
-        name=fields.get("name", ""),
+        name=str(row.get("name", "") or ""),
         core=core,
         degrees=degrees,
         D=d_val,
@@ -91,6 +97,10 @@ def _entry_from_fields(fields: dict[str, str]) -> CatalogEntry | None:
         note=note,
         reducers=_reducers_of(source, note),
     )
+
+
+def _entry_from_fields(fields: dict[str, str]) -> CatalogEntry | None:
+    return _entry_from_mapping(fields)
 
 
 def parse_catalog_text(text: str) -> tuple[CatalogEntry, ...]:
@@ -116,12 +126,28 @@ def parse_catalog_text(text: str) -> tuple[CatalogEntry, ...]:
     return tuple(entries)
 
 
+def parse_catalog_toml(text: str) -> tuple[CatalogEntry, ...]:
+    data = tomllib.loads(text)
+    entries: list[CatalogEntry] = []
+    for row in data.get("seed", []):
+        if not isinstance(row, dict):
+            continue
+        entry = _entry_from_mapping(row)
+        if entry is not None:
+            entries.append(entry)
+    return tuple(entries)
+
+
 @lru_cache(maxsize=1)
 def load_rabern_catalog() -> tuple[CatalogEntry, ...]:
     path = _catalog_path()
     if not path.is_file():
         return ()
-    return parse_catalog_text(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    try:
+        return parse_catalog_toml(text)
+    except tomllib.TOMLDecodeError:
+        return parse_catalog_text(text)
 
 
 def entries_from_cores(

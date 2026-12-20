@@ -308,7 +308,7 @@ def test_tagged_unavoidable_over_ledger_cores_asks_for_closure():
     )
     assert has_unavoidable([proof, *seeds, hit])
     nxt = next_step([proof, *seeds, hit], [lemma])
-    assert "reducible_and_unavoidable" in nxt
+    assert "borodinKostochka_at_nine" in nxt
 
 
 def test_snapshot_is_two_dimensional():

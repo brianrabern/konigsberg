@@ -21,7 +21,7 @@ members = ["empirical", "harness"]
 [dependency-groups]
 dev = [
     "pytest>=8",
-    "ruff>=0.6",
+    "ruff==0.16.1",
     "mypy>=1.11",
     "anthropic>=0.120.2",
 ]

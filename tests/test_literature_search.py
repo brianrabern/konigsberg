@@ -104,6 +104,7 @@ def test_statements_first_ingest_discoverable():
         "BorodinKostochka",  # also REFERENCES.toml conjecture pin
         "CranstonRabern_ClawFreeBK",  # also REFERENCES.toml literature pin
         "CranstonLafayetteRabern_P5GemFreeBK",
+        "BK_DischargingClosure",  # formalized closure + stated Δ=9 slice
     }
     for query, expected in [
         ("kernel", "KernelPerfectListBound"),

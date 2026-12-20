@@ -332,8 +332,12 @@ def test_sign_unforced_note_is_not_no_attempt(monkeypatch):
     assert "not forced" in snap
 
 
-def test_dummy_closure_alias_is_not_literature_closure():
+def test_dummy_closure_alias_is_not_literature_closure(monkeypatch):
     from konigsberg_harness.campaign import has_durable_closure, is_closure_name
+
+    monkeypatch.setattr(
+        "konigsberg_harness.campaign.closure_is_formalized", lambda: False
+    )
 
     dummy = LockedLemma(
         lean_name=(

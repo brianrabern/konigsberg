@@ -27,7 +27,7 @@ import re
 import sys
 import time
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 CORE_RE = re.compile(r"core=([^,\s]+)")
@@ -124,8 +124,8 @@ def _age(ts: datetime | None) -> tuple[str, int]:
     if ts is None:
         return "?", -1
     if ts.tzinfo is None:
-        ts = ts.replace(tzinfo=timezone.utc)
-    secs = max(int((datetime.now(timezone.utc) - ts).total_seconds()), 0)
+        ts = ts.replace(tzinfo=UTC)
+    secs = max(int((datetime.now(UTC) - ts).total_seconds()), 0)
     if secs < 90:
         return f"{secs}s", secs
     if secs < 5400:

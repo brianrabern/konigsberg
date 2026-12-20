@@ -60,9 +60,26 @@ def test_next_unminted_seed_matches_canonical_core():
     assert total == len(seeds)
 
 
-def test_p3_and_p4_seed_specs_hit_at_d9():
+def test_even_cycle_and_join_seed_specs_hit_at_d9():
     from konigsberg_harness.ledger import Claim
     from konigsberg_harness.tools.empirical_tools import reducible_configuration
+
+    by_name = {s.name: s for s in load_reducible_seeds()}
+    for name in ("CR_low_C4", "CR_low_C6", "CR_join_E2_E3"):
+        seed = by_name[name]
+        result = reducible_configuration(
+            seed.core, degrees=list(seed.degrees), D=seed.D
+        )
+        assert isinstance(result, Claim), f"{name} {seed.degrees} D={seed.D} missed"
+
+
+def test_all_low_paths_are_silent_misses_at_d9():
+    """P₃/P₄ are not degree-choosable, so all-low D=9 is an inconclusive miss."""
+    from konigsberg_harness.ledger import Claim
+    from konigsberg_harness.tools.empirical_tools import (
+        ReducibleConfigurationResult,
+        reducible_configuration,
+    )
 
     by_name = {s.name: s for s in load_reducible_seeds()}
     for name in ("CR_low_P3", "CR_low_P4"):
@@ -70,7 +87,8 @@ def test_p3_and_p4_seed_specs_hit_at_d9():
         result = reducible_configuration(
             seed.core, degrees=list(seed.degrees), D=seed.D
         )
-        assert isinstance(result, Claim), f"{name} {seed.degrees} D={seed.D} missed"
+        assert not isinstance(result, Claim)
+        assert isinstance(result, ReducibleConfigurationResult)
 
 
 def test_bridge_is_formalized_in_corpus():

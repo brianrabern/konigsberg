@@ -1,6 +1,6 @@
 /-
 Sanity checks for BK_DischargingClosure.
-Does not invoke the `sorry` theorems.
+Does not invoke the open `borodinKostochka_at_nine` sorry.
 -/
 import Konigsberg.Literature.Coloring.BK_DischargingClosure.Statements
 import Konigsberg.Literature.SanityLib

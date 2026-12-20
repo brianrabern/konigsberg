@@ -25,3 +25,4 @@ packages = ["konigsberg_empirical"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "konigsberg_empirical/reduction/reducible_seeds.toml" = "konigsberg_empirical/reduction/reducible_seeds.toml"
+"konigsberg_empirical/reduction/rabern_bk_catalog.toml" = "konigsberg_empirical/reduction/rabern_bk_catalog.toml"

@@ -11,7 +11,9 @@ finite 1-hop world of a 9-critical graph. Radius > 1 is a budget error.
 
 from __future__ import annotations
 
+import tomllib
 from dataclasses import dataclass
+from pathlib import Path
 
 from ..core import Graph
 from ..search.enumerate import parse_graph6
@@ -22,6 +24,38 @@ MAX_RADIUS = 1
 MAX_FORBIDDEN = 64
 CLOSURE_LEMMA = "BK.reducible_and_unavoidable_imp_no_counterexample"
 CLOSURE_TAG = f"[conditional on discharging closure lemma {CLOSURE_LEMMA}]"
+
+_CLOSURE_STATUS = (
+    Path(__file__).resolve().parents[3]
+    / "formal"
+    / "Konigsberg"
+    / "Literature"
+    / "Coloring"
+    / "BK_DischargingClosure"
+    / "status.toml"
+)
+
+
+def closure_is_formalized(status_path: Path | None = None) -> bool:
+    """True iff Literature records the discharging closure lemma as formalized.
+
+    Fail-closed: missing file or any other status keeps the campaign asking
+    for a durable proof. The empirical HIT tag stays either way — a Python
+    unavoidability check is not a Lean `Meets` instance.
+    """
+    path = status_path if status_path is not None else _CLOSURE_STATUS
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError, TypeError):
+        return False
+    for claim in data.get("claims", []):
+        if not isinstance(claim, dict):
+            continue
+        if "reducible_and_unavoidable_imp_no_counterexample" in str(
+            claim.get("lean_name", "")
+        ):
+            return claim.get("status") == "formalized"
+    return False
 
 _LOW_PATTERNS = frozenset({"low", "deg8", "d-1", "dminus1"})
 _HIGH_PATTERNS = frozenset({"high", "deg9", "d", "delta"})
