@@ -1,0 +1,39 @@
+name: bk-compute
+
+# Computations of the K6 programme on GitHub runners (docs/bk/PLAN.md, track A2).
+# Started by a push that changes bk/compute/request.toml, or by hand from the
+# Actions page. What runs and against which bkdb commit is in that file.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - bk/compute/request.toml
+
+jobs:
+  k2:
+    # The whole K2 club computation with bkdb's own engine, two streams side by
+    # side. A reproduction on another machine, not a second implementation.
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        stream: [A, B]
+    steps:
+      - uses: actions/checkout@v4
+      - name: read the request
+        id: req
+        run: python3 scripts/bk_compute.py request >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: brianrabern/bkdb
+          ref: ${{ steps.req.outputs.bkdb_ref }}
+          path: bkdb
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ortools networkx
+      - name: K2 computation, stream ${{ matrix.stream }}
+        if: steps.req.outputs.what == 'k2-final4'
+        run: python3 scripts/bk_compute.py k2 ${{ matrix.stream }} bkdb

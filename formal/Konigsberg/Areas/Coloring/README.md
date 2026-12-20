@@ -10,3 +10,7 @@ areas copy.
 - `Lemmas.lean` — lemmas over those definitions.
 
 Coloring-specific definitions live here, never in `Foundations/`.
+- `Mozhan/` — the (3,3,2) partition method for K6 at Δ = 9 (docs/bk/PLAN.md).
+  `Exchange.lean` is core Lean (minimality by injections); `Proofs.lean` is the
+  mathlib side; `status.toml` puts the claims under the axiom gate.
+  **Machine-written and kernel-checked; statements not yet read by a person.**

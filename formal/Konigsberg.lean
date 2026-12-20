@@ -10,5 +10,7 @@ import Konigsberg.Areas.Coloring.GraphPolynomial
 import Konigsberg.Areas.Coloring.CliqueCollection
 import Konigsberg.Areas.Coloring.Gallai
 import Konigsberg.Areas.Coloring.Lemmas
+import Konigsberg.Areas.Coloring.Mozhan.Exchange
+import Konigsberg.Areas.Coloring.Mozhan.Proofs
 import Konigsberg.Literature
 

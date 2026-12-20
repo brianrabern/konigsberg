@@ -1,6 +1,6 @@
 # Helping with K6 at Δ = 9
 
-What this is: the working arrangement between Brian (this checkout, a real Lean
+The plan is in [`PLAN.md`](PLAN.md). This file is the working arrangement between Brian (this checkout, a real Lean
 and mathlib, more cores, a GitHub login, and the only pair of human eyes) and a
 remote collaborator (a Claude session with none of those). The mathematics
 lives in the `bkdb` repository; this file says what to run here and why.
@@ -14,7 +14,7 @@ Target: G 9-critical, Δ = 9, ω ≤ 5 gives a contradiction. In Lean:
 | Step | Statement | Status | Where (bkdb) |
 |---|---|---|---|
 | 0 | Colouring lemmas that need no minimality: Cranston–Rabern Lemma 6(a), component form of 5(a), degree bounds of the uncoloured vertex | **Lean-checked** with the pinned toolchain (Lean 4.31.0, CI run on commit `b80874e`, 20 Dec 2026; live axiom gate: propext, Classical.choice, Quot.sound) | here: `Literature/Coloring/CranstonRabern_PartitionColoringLemmas` |
-| 0b | First statements that use minimality: an exchange keeps a size-first minimum (so does the virtual move); no exchange lowers σ; degree bounds next to the uncoloured vertex; every vertex of a 3-part has two neighbours in the bipartite part | Lean-checked with a core Lean built from source; pinned toolchain: CI's verdict on `bk/scratch/Exchange.lean`. Minimality is stated by injections; Lemma 4 is an input | here: `bk/scratch/Exchange.lean`; `bkdb/lean/BK/Exchange.lean` |
+| 0b | First statements that use minimality: an exchange keeps a size-first minimum (so does the virtual move); no exchange lowers σ; degree bounds next to the uncoloured vertex; every vertex of a 3-part has two neighbours in the bipartite part | **Lean-checked** with the pinned toolchain (CI on commit `ea47e04`, 20 Dec 2026). Minimality is stated by injections; Lemma 4 is an input | here: `Areas/Coloring/Mozhan`; `bkdb/lean/BK/Exchange.lean` |
 | 1 | K6 follows if no club is the first to be exhausted in a rule-following move sequence (Lemma 9′) | argued | `docs/K6_REDUCTION.md` |
 | 2 | 3-part clubs are not the first (Proposition L9) | argued; read by one referee agent | `docs/LEMMA9_AUDIT.md` |
 | 3 | K2 clubs are not the first: 189 club-local cases | case list argued; 189 of 189 refuted by computation after four clause errors were found and fixed; five cases also need hand lemmas (virtual moves, the shared exit club), argued | `research/swap/hist/K2X.md` |
@@ -78,12 +78,24 @@ tree has uncommitted changes. Keep it that way: a loop that built or pushed
 whatever arrived would give the sender unreviewed code execution on this
 machine and write access to the repository.
 
+## Computations on GitHub runners
+
+`.github/workflows/bk-compute.yml` runs what `bk/compute/request.toml` names, against the
+bkdb commit named there, whenever a push changes that file (or from the Actions page). The
+first request is the whole K2 club computation, two streams side by side, verdicts compared
+line by line with the logs committed in bkdb. A match is a reproduction on another machine,
+not a second implementation.
+
 ## Layout
 
-    bk/scratch/*.lean     work in progress, compiled one by one, outside the library and its gates
-    bk/jobs.toml          the named computations
-    scripts/bk_relay.py   the relay (standard library only); tests/test_bk_relay.py
+    docs/bk/PLAN.md                              the plan, with pass conditions
+    formal/Konigsberg/Areas/Coloring/Mozhan/     the Lean development (axiom-gated by status.toml)
+    bk/scratch/*.lean     Lean written without a compiler; compiled one by one, outside the library
+    bk/compute/           what the bk-compute workflow runs
+    bk/jobs.toml          named computations for a local machine (`make bk-job`)
+    scripts/bk_relay.py, scripts/bk_compute.py   the relay and the CI driver; tests/test_bk_relay.py
     docs/bk/READING.md    the reading queue and its verdicts
 
-A scratch file moves into `formal/Konigsberg/` (as a Literature entry or an
-Areas module) once it compiles without `sorry` and its statement has been read.
+A scratch file moves into the library once it compiles without `sorry`. Library files in
+`Areas/Coloring/Mozhan` are machine-written and say so at the top; their statements are
+unread until a unit of `READING.md` says otherwise.

@@ -1,0 +1,105 @@
+# Plan toward Borodin–Kostochka
+
+Written 19 December 2026 (evening, Pacific), after the first full pass of the K6 chain.
+Status words as in bkdb (`docs/STATUS.md` §0): *proved* = read by a second, independent
+reader; *argued* = written, unread; *computed* = machine result, number of implementations
+stated; *Lean-checked* = kernel-checked by the pinned toolchain in this repository's CI.
+
+## 1. Stock
+
+**The conjecture at Δ = 9** is four rungs (bkdb milestone ladder). None is proved.
+
+| Rung | Statement | State |
+|---|---|---|
+| M2 | χ = Δ = 9 ⇒ ω ≥ 6 (`Literature/Coloring/BK_K6AtNine`) | every link written; nothing read by a person |
+| M3 | no 9-mule has ω = 8 | partial: α ≤ 7 argued (Theorem H) |
+| M4 | no 9-mule has ω = 7 | open, no method |
+| M5 | no 9-mule has ω = 6 | open, no method |
+
+**The partition method ends at K6.** The clique it yields is 9 − max rᵢ; K7 would need parts
+(2,2,2,2), and the club lemma already fails in the Δ = 7 analogue (M₇,₂ with parts (2,2,2)). So K6 is a theorem worth banking (the bound at Δ = 9 has
+been K5 since 1977), and it is not a step that repeats. BK itself needs new mathematics for
+ω ∈ {6, 7, 8}; nobody has a route.
+
+**The K6 chain.**
+
+| Link | State | Weakness |
+|---|---|---|
+| Colouring lemmas 5(a), 6(a), degree bounds | Lean-checked | none |
+| Exchanges keep a size-first minimum; virtual move; no σ-lowering exchange; degree bound next to u | Lean-checked (`Areas/Coloring/Mozhan`) | minimality is stated by injections; the definition is unread |
+| Lemma 4 (K4 or odd cycle) | published (Cranston–Rabern, Mozhan) | used under the size-first potential, which is argued to change nothing |
+| K6 ⇐ no club is the first to be exhausted | argued, 8 November | untouched since; never refereed |
+| 3-part clubs (Proposition L9) | argued; one referee agent | the referee corrected one bullet twice |
+| K2 clubs: 189 club-local cases | computed, one implementation; case list argued | four unsound clause constructions were found on 19 December and fixed; soundness now rests on a differential test with one moment |
+| Path clubs (Theorem T′) | argued; two referee agents | 300 lines of working notes; engine results quoted in them predate the clause fixes; the must-fail test has no power against it |
+| The rules can be followed together | argued | never checked by machine |
+
+**Judgement (the author's, not a result).** The chain has been repaired after every
+independent look so far. The chance that it survives an expert reading with no further
+repair is not better than even. The likeliest places for a real gap, in order: Theorem T′,
+the completeness of the K2 case list, the joint consistency of the rules.
+
+## 2. Strategy
+
+Bank K6 by attacking it, cheapest test first. Do not polish before the tests that could
+kill it have run. In parallel keep one bounded probe on the next rung.
+
+### Track A: K6 to a standard an expert accepts
+
+| # | Task | Deliverable and pass condition | Who |
+|---|---|---|---|
+| A1 | **Must-fail audit.** Run the whole chain's analogue where it must break: parts (2,2,2) at Δ = 7 on M₇,₂ and (3,2,2) at Δ = 8 on C₅[K₃]. Follow the rules on those graphs until a club is exhausted (an earlier simulation found that the club lemma fails on M₇,₂; this audit names the step) | For each graph: the first exhausted club, its kind, and the exact lemma and line of ours that would forbid it at Δ = 9, with the step that uses a 3-part or Δ = 9. Fails the chain if no such step exists | Claude; days |
+| A2 | **Second implementation with certificates.** The 189 club-local cases re-encoded as plain CNF from the written specification (`K2X.md` §1, §2, the rule table), by a session that has not seen `hist.py`; solved with a proof-producing SAT solver; proofs checked by an independent checker; run by `bk-compute` | Both encodings refute the same 189 cases; every proof checks; every clause type in the new encoding cites the lemma it instantiates | independent agent + CI; 1–2 weeks |
+| A3 | **A test graph for path clubs.** A non-8-colourable graph (or a partial structure) in which a size-first partition has a P3 path component on ≥ 4 vertices, so that T′ and the engine can be tested where they have power | One such instance in bkdb, or a written argument that none exists below a stated size | Claude |
+| A4 | **The paper.** One self-contained manuscript: definitions, rules, the reduction, L9, T′, the K2 lemma with the computation as a certified appendix. Every lemma proved in the text or cited with the exact statement used | Sent to Dan Cranston only after A1 and A2 pass | Claude drafts; Brian reads and decides |
+| A5 | **Lean, incrementally.** Next: Brooks' theorem for Δ ≤ 3 and the odd-cycle case (mathlib has neither), hence Lemma 4; existence of a size-first minimum; equivalence of the injection form with counting. Then the statement skeleton of the move sequence | Each piece lands in `Areas/Coloring/Mozhan` under the axiom gate. Not on the critical path of A4 | Claude via CI; hunts (`konig --until-proved`) for the named lemmas |
+
+A full Lean proof of K6 (move sequences, L9, T′, the K2 lemma) is months of work and is not
+planned before A1–A4. What Lean buys now is exact statements and a growing base that the
+paper can cite as machine-checked.
+
+### Track B: the next rung, bounded
+
+| # | Task | Gate |
+|---|---|---|
+| B1 | Audit Theorem H (no K8 in a 9-mule with α ≤ 7) and the claims it rests on; state it in Lean | if the audit fails, M3 restarts from Rabern's Thm 7.2.23 |
+| B2 | ω = 8 in general: the Hall-extension idea from bkdb's untried list (a K8 plus its outside neighbours plus Kempe swaps, as a finite search) | two weeks; stop and record if the search space does not close |
+| B3 | Read Landon Rabern's unpublished notes (`monster.tex`, the survey draft) for statements usable at ω = 7, 8 | each usable statement into the ledger as "cited, unpublished" |
+
+Track B gets at most a third of the effort until A1 and A2 have passed.
+
+## 3. What this repository does for the plan
+
+| Piece | Role |
+|---|---|
+| `formal/Konigsberg/Areas/Coloring/Mozhan/` | the Lean development of the partition method, under the same axiom gate as the Literature corpus |
+| `Literature/Coloring/BK_K6AtNine`, `CranstonRabern_PartitionColoringLemmas` | the target statement; the published colouring lemmas |
+| CI `lean` job | the compiler: a pushed branch is built against mathlib in about four minutes, and the log is public |
+| CI `bk-compute` workflow | the computer: runs bkdb computations on GitHub runners and compares verdicts with the committed logs (`bk/compute/request.toml` says what) |
+| `bk/scratch/` | Lean written without a compiler; one verdict per file; promoted to the library when green |
+| `scripts/bk_relay.py`, `docs/bk/HELP.md` | the hand-run relay for bundles |
+| `docs/bk/READING.md` | the reading queue |
+
+Not used by this plan: the `--forever` discharging campaign. Its own notes say that
+version 1 of the discharging engine cannot move the 9-regular residual, and the K6 work does
+not go through it. The hunt mode is useful here in one way: `konig --until-proved`
+against a named Lean lemma of A5.
+
+## 4. What only Brian can do, most valuable first
+
+1. **Give Claude push access** to `konigsberg` and `bkdb` (the Claude GitHub App). Then no
+   bundle and no command per round: CI compiles and computes on every push from the session.
+2. **Say yes or no to independent agents** for A2 (an implementer that sees only the
+   specification) and for further referee rounds. Independence is the point; the author
+   cannot supply it.
+3. **Read** units 1–5 of `READING.md`. An afternoon; it is the only thing that moves a
+   status from argued to read.
+4. **Decide** when the paper goes to Dan Cranston (the plan says: after A1 and A2).
+
+## 5. Next rounds
+
+1. This push: the Mozhan library under the axiom gate; first `bk-compute` run (the K2
+   computation reproduced on GitHub runners).
+2. A1 on M₇,₂ and C₅[K₃].
+3. A2 specification frozen as a document that an implementer can work from without the engine.
+4. Brooks for Δ ≤ 3 stated in Lean; first hunt.

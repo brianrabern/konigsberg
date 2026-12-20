@@ -1,33 +1,40 @@
 /-
-SCRATCH (not part of the library; compiled by itself, one verdict for the file).
+Areas/Coloring/Mozhan — exchanges in a size-first minimum (3,3,2) partition.
 
-Exchanges in a size-first minimum (3,3,2) partition. The same text as
-`bkdb/lean/BK/Exchange.lean` (core Lean, compiled there with a Lean built from
-source), here against the pinned toolchain, plus the bridge from mathlib's
-`Finite` to the finiteness hypothesis `DFin` at the end.
+MACHINE-WRITTEN, KERNEL-CHECKED, STATEMENTS NOT YET READ BY A PERSON. Core Lean
+only (no mathlib import), so it also compiles standalone; the same text is
+`lean/BK/Exchange.lean` in the bkdb repository.
 
 A partition `Part adj` has parts `P0`, `P1` (3-colourable), `Pb` (bipartite) and one
 uncoloured vertex `u`. Sizes are compared by injections: `Emb A B` says that the set `A`
 injects into the set `B`, which for finite sets is `|A| ≤ |B|`. `IsMin` is the size-first
-minimum: `|Pb|` maximum, then the number of edges inside parts minimum.
+minimum: `|Pb|` maximum, then the number of edges inside parts (`In`, ordered pairs) minimum.
+Finiteness enters only as `DFin` (an injective self-map of a subset is onto it); `Proofs.lean`
+derives it from mathlib's `Finite`.
 
-Checked here, all without `sorry`:
-  * `exch0_isMin`, `exch1_isMin`, `exchb_isMin`: an exchange of the uncoloured vertex `u` with
-    a vertex `x` of a part keeps a size-first minimum, when the neighbours of `u` in the part
-    are matched injectively with neighbours of `x` and the new part is colourable;
-  * `virtual_move0`, `virtual_move1`, `triangle_exch_b`: the virtual move of the history engine;
-  * `no_lower0/1/b`: no exchange lowers the number of edges inside parts;
-  * `nbr_le_two_0/1`, `nbr_le_one_b`: a neighbour of `u` in a part where `u` has three (two)
-    neighbours has at most two (one) neighbours in that part: the first step of Lemma 4(1);
-  * `pb_nbrs_two_0/1`: every vertex of a 3-part has two neighbours in `Pb`.
+An exchange takes a vertex `x` out of a part and puts the uncoloured vertex `u` in its place.
 
-Not checked: Lemma 4 itself (that the neighbours of `u` form a K4 or an odd cycle with it).
+* `exf_spec`, `exch_pairs`   the counting step, once for all parts: if the neighbours of `u` in
+                   the part (other than `x`) are matched injectively (`g`) with neighbours of
+                   `x` in the part, the edges inside the new parts inject into the old ones.
+* `exch0_isMin`, `exch1_isMin`, `exchb_isMin`
+                   hence the partition after the exchange is again a size-first minimum.
+* `virtual_move0`, `virtual_move1`, `triangle_exch_b`
+                   the virtual move of the history engine and its analogue in `Pb`.
+* `no_lower0`, `no_lower1`, `no_lowerb`
+                   no exchange leaves a neighbour of `x` unmatched (σ cannot go down).
+* `nbr_le_two_0`, `nbr_le_two_1`, `nbr_le_one_b`
+                   a neighbour of `u` in a part where `u` has at most three (two) neighbours
+                   has at most two (one) neighbours in that part: first step of Lemma 4(1).
+* `pb_nbrs_two_0`, `pb_nbrs_two_1`
+                   every vertex of a 3-part has two neighbours in `Pb`.
+
+Not here: Lemma 4 itself (K4 or odd cycle; needs Brooks' theorem for Δ ≤ 3), and anything
+about move sequences. See docs/bk/PLAN.md.
 -/
-import Mathlib.Data.Fintype.Card
-import Konigsberg.Areas.Coloring.Basic
 import Konigsberg.Literature.Coloring.CranstonRabern_PartitionColoringLemmas.Proofs
 
-namespace Konigsberg.Scratch.Exchange
+namespace Konigsberg.Areas.Coloring.Mozhan
 
 open Classical
 open Konigsberg.Literature.Coloring.CranstonRabern_PartitionColoringLemmas
@@ -980,36 +987,4 @@ theorem pb_nbrs_two_1 (p : Part adj) (hmin : p.IsMin)
   have : p.Pb y := hfa ▸ hf a ha
   exact p.d1b y hy this
 
-/-! ### Bridge to mathlib -/
-
-/-- Every finite type is Dedekind finite in the sense of `DFin`. -/
-theorem dfin_of_finite (α : Type) [Finite α] : DFin α := by
-  intro A f hmaps hinj b hb
-  have hF : Function.Injective
-      (fun a : {a : α // A a} => (⟨f a.1, hmaps a.1 a.2⟩ : {a : α // A a})) := by
-    intro a a' h
-    exact Subtype.ext (hinj a.1 a'.1 a.2 a'.2 (congrArg Subtype.val h))
-  obtain ⟨a, ha⟩ := Finite.surjective_of_injective hF ⟨b, hb⟩
-  exact ⟨a.1, a.2, congrArg Subtype.val ha⟩
-
-/-- For a finite `SimpleGraph`: in a size-first minimum partition no vertex of `P0` has all
-its neighbours in `Pb` equal to one vertex. -/
-theorem simpleGraph_pb_nbrs_two_0 {V : Type} [Finite V] (G : SimpleGraph V)
-    (p : Part G.Adj) (hmin : p.IsMin) (y a1 : V) (hy : p.P0 y)
-    (hnb : ∀ z, p.Pb z → G.Adj y z → z = a1) : False :=
-  pb_nbrs_two_0 p hmin (fun _ _ h => h.symm) (fun x => G.loopless.irrefl x)
-    (dfin_of_finite V) y a1 hy hnb
-
-/-- For a finite `SimpleGraph`: in a size-first minimum partition, if the uncoloured vertex
-has no neighbours in `P0` other than `x1, x2, x3`, then `x1` does not have three distinct
-neighbours in `P0`. -/
-theorem simpleGraph_nbr_le_two_0 {V : Type} [Finite V] (G : SimpleGraph V)
-    (p : Part G.Adj) (hmin : p.IsMin) (x1 x2 x3 : V) (hx1 : p.P0 x1)
-    (hu : ∀ z, p.P0 z → G.Adj p.u z → z = x1 ∨ z = x2 ∨ z = x3)
-    (b1 b2 b3 : V) (hb1 : p.P0 b1) (hb2 : p.P0 b2) (hb3 : p.P0 b3)
-    (a1 : G.Adj x1 b1) (a2 : G.Adj x1 b2) (a3 : G.Adj x1 b3)
-    (d12 : b1 ≠ b2) (d13 : b1 ≠ b3) (d23 : b2 ≠ b3) : False :=
-  nbr_le_two_0 p hmin (fun _ _ h => h.symm) (fun x => G.loopless.irrefl x)
-    (dfin_of_finite (V × V)) x1 x2 x3 hx1 hu b1 b2 b3 hb1 hb2 hb3 a1 a2 a3 d12 d13 d23
-
-end Konigsberg.Scratch.Exchange
+end Konigsberg.Areas.Coloring.Mozhan

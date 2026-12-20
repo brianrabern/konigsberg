@@ -1,0 +1,12 @@
+# What `.github/workflows/bk-compute.yml` runs. A push that changes this file
+# starts a run; so does "Run workflow" on the Actions page.
+#
+# bkdb_ref   commit of github.com/brianrabern/bkdb whose engine and logs are used
+# what       k2-final4: the whole K2 club computation (189 club-local cases and
+#            their sub-cases), two streams in parallel, verdicts compared line by
+#            line with the logs committed in bkdb at that commit
+# note       free text, shown in the run summary
+
+bkdb_ref = "f6f21d4d77472c04b19c4f81545814b0e49c56c3"
+what = "k2-final4"
+note = "first run on GitHub runners: reproduction of the 19 December re-run (same implementation, other machine)"

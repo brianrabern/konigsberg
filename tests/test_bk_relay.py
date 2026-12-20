@@ -268,3 +268,24 @@ def test_job_writes_log(world, capsys):
     assert bk_relay.job("nowhere") == 1
     assert bk_relay.job(None) == 0
     assert "hello" in capsys.readouterr().out
+
+
+def test_compute_compare_flags_every_kind_of_difference():
+    path = Path(__file__).resolve().parents[1] / "scripts" / "bk_compute.py"
+    spec = importlib.util.spec_from_file_location("bk_compute", path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    old = mod.normalise("I 0 j 1 w ('own',)   -> INFEASIBLE 7.7s\nnoise\nI 1 j 1 -> INFEASIBLE 1.4s\n")
+    assert old == ["I 0 j 1 w ('own',)   -> INFEASIBLE", "I 1 j 1 -> INFEASIBLE"]
+    assert mod.compare(old, mod.normalise("I 0 j 1 w ('own',)   -> INFEASIBLE 99.0s\n"
+                                          "I 1 j 1 -> INFEASIBLE 0.2s\n")) == []
+    clean = mod.normalise("I 0 j 1 w ('own',)   -> INFEASIBLE 1s\nI 1 j 1 -> CLEAN 3.0s\n")
+    problems = mod.compare(old, clean)
+    assert any(p.startswith("not refuted here") for p in problems)
+    assert any(p.startswith("in the committed log only") for p in problems)
+    missing = mod.compare(old, old[:1])
+    assert missing == ["in the committed log only: I 1 j 1 -> INFEASIBLE"]
+    req = mod.read_request()
+    assert req["what"] == "k2-final4"
+    assert len(req["bkdb_ref"]) == 40

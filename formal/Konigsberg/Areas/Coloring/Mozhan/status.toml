@@ -1,0 +1,107 @@
+[entry]
+name = "Mozhan"
+citation = "This repository (machine-written, 2026-12-19), after N. N. Mozhan, Chromatic number of graphs with a density that does not exceed two-thirds of the maximal degree, Metody Diskretn. Anal. 39 (1983), and D. W. Cranston, L. Rabern, Graphs with χ = Δ have big cliques, SIAM J. Discrete Math. 29 (2015), section 2"
+area = "coloring"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.exch0_isMin"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "ea47e0407ac99b124ec588bb854a6098de8535f0"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.exch1_isMin"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "ea47e0407ac99b124ec588bb854a6098de8535f0"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.exchb_isMin"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "ea47e0407ac99b124ec588bb854a6098de8535f0"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.virtual_move0"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "ea47e0407ac99b124ec588bb854a6098de8535f0"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.virtual_move1"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "ea47e0407ac99b124ec588bb854a6098de8535f0"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.triangle_exch_b"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "ea47e0407ac99b124ec588bb854a6098de8535f0"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.no_lower0"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "ea47e0407ac99b124ec588bb854a6098de8535f0"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.no_lower1"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "ea47e0407ac99b124ec588bb854a6098de8535f0"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.no_lowerb"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "ea47e0407ac99b124ec588bb854a6098de8535f0"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.nbr_le_two_0"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "ea47e0407ac99b124ec588bb854a6098de8535f0"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.nbr_le_two_1"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "ea47e0407ac99b124ec588bb854a6098de8535f0"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.nbr_le_one_b"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "ea47e0407ac99b124ec588bb854a6098de8535f0"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.pb_nbrs_two_0"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "ea47e0407ac99b124ec588bb854a6098de8535f0"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.pb_nbrs_two_1"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "ea47e0407ac99b124ec588bb854a6098de8535f0"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.lemma_6a_simpleGraph"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "ea47e0407ac99b124ec588bb854a6098de8535f0"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.simpleGraph_pb_nbrs_two_0"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "ea47e0407ac99b124ec588bb854a6098de8535f0"
+
+[[claims]]
+lean_name = "Konigsberg.Areas.Coloring.Mozhan.simpleGraph_nbr_le_two_0"
+status = "formalized"
+axioms = ["propext", "Classical.choice", "Quot.sound"]
+verified_at = "ea47e0407ac99b124ec588bb854a6098de8535f0"
+
