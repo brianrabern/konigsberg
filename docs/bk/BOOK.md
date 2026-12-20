@@ -493,3 +493,21 @@ so `partition` and `shuffle` do not have to produce them.
 This proof does not end as Cranston and Rabern's does (a stuck vertex and joined clubs). A
 vertex that has not moved can always move, so a walk never stops; the contradiction is with
 "each vertex moves at most once".
+
+## 17. The first lemma of the main line closed; where this generalises (2026-12-20, evening)
+
+`partition` is proved in Lean (bkdb `lean/BK/Partition.lean`): a finite graph that has a (3,3,2)
+partition has a size-first minimum one, and in a graph with maximum degree at most 9 and no
+8-colouring the left-out vertex has at most three neighbours in one of the two 3-parts
+(it has at least 3, 3, 2, and 4 + 4 + 2 > 9). `shuffle` is reduced to `move_exists` by a
+bookkeeping lemma that is proved (`Walk.extend`). The rules are now a property of one step, and
+canonical exit is conditional on a neighbour of the latest entrant not having moved. Five
+lemmas are still `sorry`: `structure_lemma`, `move_exists`, `no_exhaust_three`,
+`no_exhaust_edge`, `no_exhaust_path`.
+
+Where this goes after K6 (bkdb `docs/GENERALISE.md`, a plan, nothing proved): the five open
+cases of Cranston and Rabern's Conjecture 1 are exactly the degrees that need bipartite parts,
+one for Δ = 6, 9, 12 and two for Δ = 8, 11. The short ending (a count) is special to three
+parts. The method cannot give more than K7 at Δ = 9; Borodin–Kostochka itself needs a
+further idea.
+

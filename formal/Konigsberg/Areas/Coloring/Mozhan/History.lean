@@ -18,8 +18,10 @@ and nothing else does.  The other fields are the facts that the notes take as in
                  the count 3 + 4 + 2);
 * `start`, `once`   the start convention (one vertex of the first active component counts as
                  moved) and "every vertex moves at most once";
-* `act_four`, `tri`   in a 3-part the active component is a K4; a vertex that enters the
-                 bipartite part next to two adjacent vertices makes a triangle.
+* `act_four`, `act_two`, `tri`   in a 3-part the active component is a K4; in the bipartite
+                 part an active vertex has exactly two neighbours there, both active (a cycle
+                 that is a whole component); a vertex that enters the bipartite part next to two
+                 adjacent vertices makes a triangle.
 
 **These fields are assumptions.**  That a counterexample to K6 at Δ = 9 has a move sequence with
 these properties is what Lemma 4 under the size-first potential and the rules of the notes say; it
@@ -194,6 +196,11 @@ structure Hist (adj : V → V → Prop) where
   act_four : ∀ t, t ≤ N → ∀ x, act t x → loc t x ≠ 2 →
     ∃ a b c, x ≠ a ∧ x ≠ b ∧ x ≠ c ∧ a ≠ b ∧ a ≠ c ∧ b ≠ c ∧
       ∀ z, act t z ↔ (z = x ∨ z = a ∨ z = b ∨ z = c)
+  /-- in the bipartite part the active component is a cycle and a whole component: an active
+  vertex has exactly two neighbours in the bipartite part, and both are active -/
+  act_two : ∀ t, t ≤ N → ∀ x, act t x → loc t x = 2 →
+    ∃ y z, y ≠ z ∧ act t y ∧ act t z ∧ adj x y ∧ adj x z ∧
+      ∀ w, loc t w = 2 → adj x w → w = y ∨ w = z
   /-- a vertex that enters the bipartite part next to two adjacent vertices makes a triangle -/
   tri : ∀ t, t < N → loc (t + 1) (mv t) = 2 → ∀ d d', loc t d = 2 → loc t d' = 2 →
     adj (mv t) d → adj (mv t) d' → adj d d' → ∀ z, act (t + 1) z → z = mv t ∨ z = d ∨ z = d'

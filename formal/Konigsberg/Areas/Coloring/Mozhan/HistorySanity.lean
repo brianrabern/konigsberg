@@ -221,6 +221,44 @@ theorem good9_3 : ∀ u : Fin 9, act9_3 u → Good adj9 loc9_3 u := by
       intro x hx hl
       exact absurd (by revert x; decide) hl
     | (k + 4), h => exact absurd h (by omega)
+  act_two := by
+    intro t ht
+    have h1 : ∀ x : Fin 9, act9_1 x → loc9_1 x = 2 →
+        (if x = 0 then (4 : Fin 9) else if x = 4 then 5 else 0) ≠
+          (if x = 0 then (5 : Fin 9) else if x = 4 then 0 else 4) ∧
+        act9_1 (if x = 0 then 4 else if x = 4 then 5 else 0) ∧
+        act9_1 (if x = 0 then 5 else if x = 4 then 0 else 4) ∧
+        adj9 x (if x = 0 then 4 else if x = 4 then 5 else 0) ∧
+        adj9 x (if x = 0 then 5 else if x = 4 then 0 else 4) ∧
+        ∀ w, loc9_1 w = 2 → adj9 x w →
+          w = (if x = 0 then 4 else if x = 4 then 5 else 0) ∨
+          w = (if x = 0 then 5 else if x = 4 then 0 else 4) := by decide
+    have h3 : ∀ x : Fin 9, act9_3 x → loc9_3 x = 2 →
+        (if x = 0 then (1 : Fin 9) else if x = 1 then 5 else 0) ≠
+          (if x = 0 then (5 : Fin 9) else if x = 1 then 0 else 1) ∧
+        act9_3 (if x = 0 then 1 else if x = 1 then 5 else 0) ∧
+        act9_3 (if x = 0 then 5 else if x = 1 then 0 else 1) ∧
+        adj9 x (if x = 0 then 1 else if x = 1 then 5 else 0) ∧
+        adj9 x (if x = 0 then 5 else if x = 1 then 0 else 1) ∧
+        ∀ w, loc9_3 w = 2 → adj9 x w →
+          w = (if x = 0 then 1 else if x = 1 then 5 else 0) ∨
+          w = (if x = 0 then 5 else if x = 1 then 0 else 1) := by decide
+    have n0 : ∀ x : Fin 9, act9_0 x → loc9_0 x ≠ 2 := by decide
+    have n2 : ∀ x : Fin 9, act9_2 x → loc9_2 x ≠ 2 := by decide
+    match t, ht with
+    | 0, _ =>
+      intro x hx hl
+      exact absurd hl (n0 x hx)
+    | 1, _ =>
+      intro x hx hl
+      exact ⟨_, _, h1 x hx hl⟩
+    | 2, _ =>
+      intro x hx hl
+      exact absurd hl (n2 x hx)
+    | 3, _ =>
+      intro x hx hl
+      exact ⟨_, _, h3 x hx hl⟩
+    | (k + 4), h => exact absurd h (by omega)
   tri := by
     intro t ht
     have h0 : ∀ d d' : Fin 9, loc9_0 d = 2 → loc9_0 d' = 2 → d ≠ d' →
