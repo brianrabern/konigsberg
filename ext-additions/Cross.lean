@@ -146,13 +146,13 @@ theorem cost_swap {v u : V} (hv : v ∈ A) (hu : u ∈ R) (hvR : v ∉ R) (huA :
     omega
   unfold cost
   by_cases hadj : G.Adj u v
-  · rw [if_pos hadj] at a3
-    rw [if_pos hadj.symm] at r3
-    rw [if_pos hadj]
+  · have hadj' : G.Adj v u := hadj.symm
+    simp only [hadj, ↓reduceIte] at a3 ⊢
+    simp only [hadj', ↓reduceIte] at r3
     omega
-  · rw [if_neg hadj] at a3
-    rw [if_neg fun h => hadj h.symm] at r3
-    rw [if_neg hadj]
+  · have hadj' : ¬ G.Adj v u := fun h => hadj h.symm
+    simp only [hadj, ↓reduceIte] at a3 ⊢
+    simp only [hadj', ↓reduceIte] at r3
     omega
 
 /-- At an optimum, an exchange that keeps both sides colourable does not lower the cost. -/
@@ -164,9 +164,9 @@ theorem Optimal.swap_le (ho : Optimal G U h A R) {v u : V} (hv : v ∈ A) (hu : 
   have h1 := ho.2 _ _ _ (ho.1.swap hv hu hA hR)
   have h2 := cost_swap (G := G) hv hu hvR huA
   by_cases hadj : G.Adj u v
-  · rw [if_pos hadj] at h2 ⊢
+  · simp only [hadj, ↓reduceIte] at h2 ⊢
     omega
-  · rw [if_neg hadj] at h2 ⊢
+  · simp only [hadj, ↓reduceIte] at h2 ⊢
     omega
 
 variable [Fintype V]
@@ -224,9 +224,9 @@ theorem Optimal.not_colOn_cross_of_six (hU : Crit G 8 U) (hΔ : ∀ v, G.degree 
   have hcost := cost_cross (G := G) hvA hvR
   have hadj : G.Adj v h := by
     by_contra hn
-    rw [if_neg hn] at hins
+    simp only [hn, ↓reduceIte] at hins
     omega
-  rw [if_pos hadj] at hins
+  simp only [hadj, ↓reduceIte] at hins
   have ho' : Optimal G U h (A.erase v) (insert v R) := by
     refine ⟨ho.1.cross hvA hc, fun h' A' R' hf => ?_⟩
     have hmin := ho.2 h' A' R' hf
@@ -236,7 +236,9 @@ theorem Optimal.not_colOn_cross_of_six (hU : Crit G 8 U) (hΔ : ∀ v, G.degree 
   have h3 : degIn G (insert v (A.erase v)) h
       = degIn G (A.erase v) h + if G.Adj h v then 1 else 0 :=
     degIn_insert_of_notMem (notMem_erase v A)
-  rw [insert_erase hvA, if_pos hadj.symm] at h3
+  have hadj' : G.Adj h v := hadj.symm
+  rw [insert_erase hvA] at h3
+  simp only [hadj', ↓reduceIte] at h3
   omega
 
 /-- **A 6-critical subgraph of `J` with all degrees five or six.**  `J = A + h` contains a set `S`
