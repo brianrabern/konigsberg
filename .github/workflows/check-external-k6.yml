@@ -1,0 +1,58 @@
+name: check external K6 proof
+
+# One-off check of a third-party Lean proof (cvlessis/bkdb, proofs/k6-free) at a fixed commit.
+# The code is not ours: the job has read-only permissions, uses no secrets, and runs only on
+# this branch.
+on:
+  push:
+    branches: [check-cvlessis-k6]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: fetch the proof at commit a55194f
+        run: |
+          git init -q ext
+          cd ext
+          git fetch -q --depth 1 https://github.com/cvlessis/bkdb a55194fa06f1c2565f0b5aa75189381d5938d78d
+          git checkout -q FETCH_HEAD
+          git log -1 --format='%H %an %ad %s'
+          sha256sum proofs/k6-free/BK9.lean proofs/k6-free/BK9/*.lean proofs/k6-free/Audit.lean proofs/k6-free/lake-manifest.json
+      - name: scan the sources for ways around the kernel
+        working-directory: ext/proofs/k6-free
+        run: |
+          echo "lines that mention sorry, axiom, native_decide, unsafe, extern, eval, elab, IO (expected: none):"
+          grep -nE "\bsorry\b|\badmit\b|^\s*axiom\b|native_decide|ofReduceBool|\bunsafe\b|implemented_by|@\[extern|\bopaque\b|#eval|run_cmd|run_elab|run_meta|\binitialize\b|IO\.|Process|\belab\b|elab_rules|skipKernelTC|import Lean|open Lean" -r BK9.lean BK9 Audit.lean || echo "none"
+          echo "imports:"
+          grep -hE "^import" BK9.lean BK9/*.lean | sort | uniq -c
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: ext/proofs/k6-free
+      - name: statement and axiom audit
+        working-directory: ext/proofs/k6-free
+        run: |
+          lake env lean Audit.lean | tee audit.out
+          echo "AUDIT lines: $(grep -c 'depends on axioms' audit.out)"
+          if grep -q sorryAx audit.out; then echo "AUDIT: sorryAx FOUND"; exit 1; fi
+          echo "AUDIT: no sorryAx"
+      - name: our own statement check (Mathlib names only)
+        working-directory: ext/proofs/k6-free
+        run: |
+          cat > Ours.lean <<'LEAN'
+          import BK9
+          open SimpleGraph in
+          theorem ours_k6 {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+              (hΔ : ∀ v, G.degree v ≤ 9) (hχ : ¬ G.Colorable 8) : ¬ G.CliqueFree 6 :=
+            fun hK => hχ (BK9.K6Free.colorable_of_cliqueFree_six hΔ hK)
+          #print axioms ours_k6
+          LEAN
+          lake env lean Ours.lean
+      - name: independent replay of the proof terms (their verify.sh)
+        continue-on-error: true
+        working-directory: ext/proofs/k6-free
+        run: bash verify.sh
