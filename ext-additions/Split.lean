@@ -247,7 +247,7 @@ theorem Opt.cross_le (ho : Opt G a r U h A R) {v : V} (hv : v ∈ A)
   have h2 := e2_insert (G := G) hvR
   omega
 
-theorem Feas.disjoint_left (hf : Feas G a r U h A R) : Disjoint (insert h A) R :=
+theorem Feas.disj_left (hf : Feas G a r U h A R) : Disjoint (insert h A) R :=
   disjoint_insert_left.mpr ⟨hf.notMem_right, hf.2.2.1⟩
 
 /-- **At an optimal `(6, 2)` state every vertex of `A + h` has at most seven neighbours in `A + h`**,
@@ -255,7 +255,7 @@ whether or not it can be made the hole.  (No assumption on cliques.) -/
 theorem Opt.six_two_degIn_J_le (hU : Crit G 8 U) (hΔ : ∀ v, G.degree v ≤ 9)
     (ho : Opt G 6 2 U h A R) {v : V} (hv : v ∈ insert h A) : degIn G (insert h A) v ≤ 7 := by
   have hsum : degIn G (insert h A) v + degIn G R v ≤ G.degree v := by
-    rw [← degIn_union ho.1.disjoint_left]
+    rw [← degIn_union ho.1.disj_left]
     exact degIn_le_degree _ _
   have h9 := hΔ v
   rcases mem_insert.mp hv with rfl | hvA
@@ -315,13 +315,12 @@ theorem Opt.six_two_right (hU : Crit G 8 U) (hΔ : ∀ v, G.degree v ≤ 9) (hK 
     omega
   exact ⟨heq, ho', (ho'.six_two hU hΔ hK).1⟩
 
-/-- **A tight side at two colours is an odd cycle.**  Suppose `J` is not 2-colourable, `J - h` is,
-`h` has exactly two neighbours in `J`, and every `v` with `J - v` 2-colourable has at most two
-neighbours in `J`.  Then the vertices `v` with `J - v` 2-colourable form an odd cycle through `h`,
+/-- **A tight side at two colours is an odd cycle.**  Suppose `J` is not 2-colourable, `J - h` is, and
+every `v` with `J - v` 2-colourable has at most two neighbours in `J`.  Then the vertices `v` with `J - v` 2-colourable form an odd cycle through `h`,
 all of whose vertices have exactly two neighbours in `J` (so it is a component of `G[J]`).
 (The argument is the one of `tight_clique` in `proofs/k6-free`, with Brooks' theorem at two colours.) -/
 theorem tight_cycle {J : Finset V} {h : V} (hh : h ∈ J) (hJ : ¬ ColOn G J 2)
-    (hrem : ColOn G (J.erase h) 2) (hdeg : degIn G J h = 2)
+    (hrem : ColOn G (J.erase h) 2)
     (hopt : ∀ v ∈ J, ColOn G (J.erase v) 2 → degIn G J v ≤ 2) :
     ∃ C ⊆ J, h ∈ C ∧ OddCycleOn G C ∧ (∀ v ∈ C, degIn G J v = 2) ∧
       ∀ v ∈ C, ColOn G (J.erase v) 2 := by
@@ -380,7 +379,6 @@ theorem Opt.six_two_cycle (hU : Crit G 8 U) (hΔ : ∀ v, G.degree v ≤ 9) (hK 
   obtain ⟨C, hCJ, hhC, hodd, hdeg, hrem⟩ := tight_cycle (mem_insert_self h R)
     (ho.1.not_colOn_right hU rfl)
     (by rw [erase_insert ho.1.notMem_right]; exact ho.1.2.2.2.2)
-    (by rw [degIn_insert_self]; exact hd)
     (fun v hv hc => hd ▸ ho.degIn_right_le hv hc)
   exact ⟨C, hCJ, hhC, hodd, hdeg, fun v hv =>
     (ho.six_two_right hU hΔ hK (hCJ hv) (hrem v hv)).2⟩
