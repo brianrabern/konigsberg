@@ -112,6 +112,9 @@ jobs:
           #print axioms BK9.Split.Opt.six_two_right
           #print axioms BK9.Split.Opt.six_two_degIn_J_le
           #print axioms BK9.Split.Opt.six_two_exists_crit
+          #print axioms BK9.Split.Opt.six_two_cycle
+          #print axioms BK9.Split.Opt.swap_le
+          #print axioms BK9.Split.Opt.six_two_exchange
           LEAN
           set -o pipefail
           lake build BK9.Split 2>&1 | tail -150
