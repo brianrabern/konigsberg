@@ -1,0 +1,154 @@
+name: check external proofs (21 December branches)
+
+# Builds third-party Lean proofs at fixed commits on a clean runner, one job per package.
+# Read-only token, no secrets; the code is fetched by hash and never run anywhere else.
+# Their verify.sh is not run.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [check-cvlessis-k6]
+    paths:
+      - '.github/workflows/check-external-dec21.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: k8-disjoint-six
+            sha: ee194c62fae314b1cc2dc81978b72bd0c9e24cdb
+          - name: k7-edge-maximum
+            sha: cf5cd811ae40181168e489cd69b36fedc49daff1
+          - name: sharp-independence
+            sha: 39fe3de43f9becd2bb3b07bda6e885ca81b6535c
+          - name: linear-critical-count
+            sha: af8f89867fd77ab829a5aace001c4821a39dae95
+          - name: degree-six-branching
+            sha: ab44ed052c234d9eb1cf54ec83affd018e3e22b1
+          - name: fractional-colouring
+            sha: f500b6d44c12596d5f6766682ed7e7d67a69a08e
+    steps:
+      - name: fetch ${{ matrix.name }} at ${{ matrix.sha }} (brianrabern/bkdb)
+        run: |
+          git init -q ext
+          cd ext
+          git fetch -q --depth 1 https://github.com/brianrabern/bkdb ${{ matrix.sha }}
+          git checkout -q FETCH_HEAD
+          git log -1 --format='%H %an %ad %s'
+          cd proofs/${{ matrix.name }}
+          find . -name '*.lean' -not -path './.lake/*' | sort | xargs sha256sum
+          echo "LINES: $(find . -name '*.lean' -not -path './.lake/*' | xargs cat | wc -l)"
+          cat lakefile.toml lean-toolchain
+      - name: scan the sources for ways around the kernel
+        working-directory: ext/proofs/${{ matrix.name }}
+        run: |
+          FILES=$(find . -name '*.lean' -not -path './.lake/*' | sort)
+          echo "SCAN lines that mention sorry, axiom, native_decide, unsafe, extern, eval, elab, IO (expected: none):"
+          grep -nE "\bsorry\b|\badmit\b|^\s*axiom\b|native_decide|ofReduceBool|\bunsafe\b|implemented_by|@\[extern|\bopaque\b|#eval|run_cmd|run_elab|run_meta|\binitialize\b|IO\.|Process|\belab\b" $FILES || echo "SCAN: (none)"
+          echo "SCAN macros and syntax extensions:"
+          grep -nE "^\s*macro\b|macro_rules|^\s*syntax\b|notation" $FILES || echo "SCAN: (no macros)"
+          echo "SCAN imports:"
+          grep -hE "^import" $FILES | sort | uniq -c
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: ext/proofs/${{ matrix.name }}
+      - name: their statement and axiom audit
+        working-directory: ext/proofs/${{ matrix.name }}
+        run: |
+          lake env lean Audit.lean | tee audit.out
+          echo "AUDIT lines: $(grep -c 'depends on axioms' audit.out)"
+          if grep -q sorryAx audit.out; then echo "AUDIT: sorryAx FOUND"; exit 1; fi
+          echo "AUDIT: no sorryAx"
+          echo "AUDIT axioms used anywhere: $(grep 'depends on axioms' audit.out | sed 's/.*axioms: //' | tr -d '[]' | tr ',' '\n' | sed 's/ //g' | sort -u | tr '\n' ' ')"
+      - name: our own statement check
+        working-directory: ext/proofs/${{ matrix.name }}
+        run: |
+          case "${{ matrix.name }}" in
+          k8-disjoint-six)
+          cat > Ours.lean <<'LEAN'
+          import DisjointSix
+          /-- Mathlib notions only: in a counterexample to Borodin–Kostochka at degree nine with the fewest
+          vertices, every 8-clique has a vertex-disjoint 6-clique. -/
+          theorem ours_statement {V : Type} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+              [DecidableRel G.Adj]
+              (degree : ∀ v, G.degree v ≤ 9) (free : G.CliqueFree 9) (bad : ¬ G.Colorable 8)
+              (smaller : ∀ (W : Type) [Fintype W] [DecidableEq W] (H : SimpleGraph W)
+                [DecidableRel H.Adj], Fintype.card W < Fintype.card V →
+                (∀ w, H.degree w ≤ 9) → H.CliqueFree 9 → H.Colorable 8)
+              {Q : Finset V} (q : G.IsNClique 8 Q) :
+              ∃ S : Finset V, G.IsNClique 6 S ∧ Disjoint Q S :=
+            BK9.disjoint_six_of_minimum_order degree free bad smaller q
+          #print axioms ours_statement
+          LEAN
+          ;;
+          k7-edge-maximum)
+          cat > Ours.lean <<'LEAN'
+          import HighSeven
+          /-- Mathlib notions only: fewest vertices, then most edges on that vertex set. -/
+          theorem ours_statement {V : Type} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+              [DecidableRel G.Adj]
+              (degree : ∀ v, G.degree v ≤ 9) (free : G.CliqueFree 9) (bad : ¬ G.Colorable 8)
+              (smaller : ∀ (W : Type) [Fintype W] [DecidableEq W] (H : SimpleGraph W)
+                [DecidableRel H.Adj], Fintype.card W < Fintype.card V →
+                (∀ w, H.degree w ≤ 9) → H.CliqueFree 9 → H.Colorable 8)
+              (most : ∀ (H : SimpleGraph V) [DecidableRel H.Adj], (∀ w, H.degree w ≤ 9) →
+                H.CliqueFree 9 → ¬ H.Colorable 8 → H.edgeFinset.card ≤ G.edgeFinset.card) :
+              ∃ Q : Finset V, G.IsNClique 7 Q ∧ (∀ v ∈ Q, G.degree v = 9) ∧
+                ((∃ K : Finset V, G.IsNClique 8 K ∧ Q ⊆ K) ∨
+                  ∀ x ∉ Q, (Q.filter (G.Adj x)).card ≤ 3) :=
+            BK9.high_seven_of_max_edges degree free bad smaller most
+          #print axioms ours_statement
+          LEAN
+          ;;
+          sharp-independence)
+          cat > Ours.lean <<'LEAN'
+          import Independence
+          /-- Mathlib notions only: maximum degree at most D, no K_D, D ≥ 9: n ≤ (D - 1) α. -/
+          theorem ours_statement {V : Type} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
+              {D : ℕ} (hD : 9 ≤ D) (degree : ∀ v, G.degree v ≤ D) (free : G.CliqueFree D) :
+              Fintype.card V ≤ (D - 1) * G.indepNum :=
+            BK9.sharp_independence G hD degree free
+          #print axioms ours_statement
+          #check @BK9.equality_example
+          #check @BK9.degree_eight_example
+          LEAN
+          ;;
+          linear-critical-count)
+          cat > Ours.lean <<'LEAN'
+          import CriticalCount
+          #check @BK9.Linear.linear_count
+          #check @BK9.Linear.linear_count_nine
+          #print BK9.Crit
+          #print axioms BK9.Linear.linear_count
+          LEAN
+          ;;
+          degree-six-branching)
+          cat > Ours.lean <<'LEAN'
+          import SixBranch
+          #print BranchSix.KostochkaYanceySix
+          #check @BranchSix.degreeSixBranching_of_KY
+          #check @BranchSix.degreeSixBranching
+          #print axioms BranchSix.degreeSixBranching_of_KY
+          LEAN
+          ;;
+          fractional-colouring)
+          cat > Ours.lean <<'LEAN'
+          import Fractional
+          #print FractionalNine.MinimalSeparation
+          #print FractionalNine.Covers
+          #check @FractionalNine.fractional_nine
+          #check @FractionalNine.fractional_separated
+          #print axioms FractionalNine.fractional_separated
+          LEAN
+          ;;
+          esac
+          lake env lean Ours.lean | tee ours.out
+          if grep -q sorryAx ours.out; then echo "OURS: sorryAx FOUND"; exit 1; fi
+          echo "OURS: done"
