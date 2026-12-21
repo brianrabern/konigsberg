@@ -99,6 +99,8 @@ jobs:
           #print axioms BK9.Reverse.Eight.le_one_of_eight
           #print axioms BK9.Reverse.Eight.eight_cliques_disjoint
           #print axioms BK9.Reverse.Eight.low_unique
+          #print axioms BK9.Reverse.Eight.add_low_edge
+          #print axioms BK9.Reverse.Eight.exists_low_clique
           LEAN
           set -o pipefail
           lake build Seven.Eight 2>&1 | tail -80

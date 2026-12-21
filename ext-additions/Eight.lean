@@ -2744,4 +2744,128 @@ theorem low_unique (g : Minimum G) {Q : Finset V} (hQ : G.IsNClique 8 Q) {q₁ q
     ⟨q₁, mem_filter.mpr ⟨h₁, a₁.symm⟩, q₂, mem_filter.mpr ⟨h₂, a₂.symm⟩, hne⟩
   omega
 
+/-! ### A normal form: the vertices of degree 8 form a clique
+
+Adding an edge between two non-adjacent vertices of degree at most 8 keeps the degrees at most nine,
+creates no 9-clique (`nine_two`), keeps the graph non-8-colourable and does not change the number of
+vertices.  So a minimum-order counterexample can be chosen with its vertices of degree 8 pairwise
+adjacent. -/
+
+/-- **An edge can be added between two non-adjacent vertices of degree at most 8**: the result is
+again a minimum-order counterexample. -/
+theorem add_low_edge (g : Minimum G) {u v : V} (huv : u ≠ v) (hn : ¬ G.Adj u v)
+    (du : G.degree u ≤ 8) (dv : G.degree v ≤ 8) :
+    ∃ (G' : SimpleGraph V) (_ : DecidableRel G'.Adj), Minimum G' ∧
+      ∀ a b, G'.Adj a b ↔ G.Adj a b ∨ (a = u ∧ b = v) ∨ (a = v ∧ b = u) := by
+  obtain ⟨G', hadj0⟩ : ∃ G' : SimpleGraph V, ∀ a b, G'.Adj a b ↔ G.Adj a b ∨ (a ≠ b ∧
+      ((a = u ∧ b = v) ∨ (b = u ∧ a = v))) :=
+    ⟨G ⊔ SimpleGraph.fromRel (fun a b => a = u ∧ b = v),
+      fun a b => by simp only [SimpleGraph.sup_adj, SimpleGraph.fromRel_adj]⟩
+  have hadj : ∀ a b, G'.Adj a b ↔ G.Adj a b ∨ (a = u ∧ b = v) ∨ (a = v ∧ b = u) := by
+    intro a b
+    rw [hadj0]
+    constructor
+    · rintro (h | ⟨-, h | ⟨h1, h2⟩⟩)
+      · exact Or.inl h
+      · exact Or.inr (Or.inl h)
+      · exact Or.inr (Or.inr ⟨h2, h1⟩)
+    · rintro (h | ⟨h1, h2⟩ | ⟨h1, h2⟩)
+      · exact Or.inl h
+      · exact Or.inr ⟨fun e => huv (h1.symm.trans (e.trans h2)), Or.inl ⟨h1, h2⟩⟩
+      · exact Or.inr ⟨fun e => huv (h2.symm.trans (e.symm.trans h1)), Or.inr ⟨h2, h1⟩⟩
+  haveI inst : DecidableRel G'.Adj := Classical.decRel _
+  refine ⟨G', inst, ?_, hadj⟩
+  have hle : G ≤ G' := fun a b h => (hadj a b).mpr (Or.inl h)
+  have hdeg : ∀ w, G'.degree w ≤ 9 := by
+    intro w
+    by_cases hwu : w = u
+    · have hsub : G'.neighborFinset w ⊆ insert v (G.neighborFinset w) := by
+        intro t ht
+        rw [SimpleGraph.mem_neighborFinset] at ht
+        rcases (hadj w t).mp ht with h | ⟨-, h⟩ | ⟨h, -⟩
+        · exact mem_insert_of_mem (by rw [SimpleGraph.mem_neighborFinset]; exact h)
+        · rw [h]
+          exact mem_insert_self _ _
+        · exact absurd (hwu.symm.trans h) huv
+      have h1 := card_le_card hsub
+      have h2 := card_insert_le v (G.neighborFinset w)
+      have h3 : (G.neighborFinset w).card ≤ 8 := by
+        rw [SimpleGraph.card_neighborFinset_eq_degree, hwu]
+        exact du
+      rw [SimpleGraph.card_neighborFinset_eq_degree] at h1
+      omega
+    · by_cases hwv : w = v
+      · have hsub : G'.neighborFinset w ⊆ insert u (G.neighborFinset w) := by
+          intro t ht
+          rw [SimpleGraph.mem_neighborFinset] at ht
+          rcases (hadj w t).mp ht with h | ⟨h, -⟩ | ⟨-, h⟩
+          · exact mem_insert_of_mem (by rw [SimpleGraph.mem_neighborFinset]; exact h)
+          · exact absurd h hwu
+          · rw [h]
+            exact mem_insert_self _ _
+        have h1 := card_le_card hsub
+        have h2 := card_insert_le u (G.neighborFinset w)
+        have h3 : (G.neighborFinset w).card ≤ 8 := by
+          rw [SimpleGraph.card_neighborFinset_eq_degree, hwv]
+          exact dv
+        rw [SimpleGraph.card_neighborFinset_eq_degree] at h1
+        omega
+      · have hsub : G'.neighborFinset w ⊆ G.neighborFinset w := by
+          intro t ht
+          rw [SimpleGraph.mem_neighborFinset] at ht
+          rcases (hadj w t).mp ht with h | ⟨h, -⟩ | ⟨h, -⟩
+          · rw [SimpleGraph.mem_neighborFinset]
+            exact h
+          · exact absurd h hwu
+          · exact absurd h hwv
+        have h1 := card_le_card hsub
+        rw [SimpleGraph.card_neighborFinset_eq_degree,
+          SimpleGraph.card_neighborFinset_eq_degree] at h1
+        exact h1.trans (g.degree_le w)
+  have hfree : G'.CliqueFree 9 := by
+    intro K hK
+    by_cases hin : u ∈ K ∧ v ∈ K
+    · exact nine_two g hK.2 hin.1 hin.2 hin.1 hin.2 (fun a ha b hb hab => by
+        rcases (hadj a b).mp (hK.1 (mem_coe.mpr ha) (mem_coe.mpr hb) hab) with h | h | h
+        · exact Or.inl h
+        · exact Or.inr (Or.inl h)
+        · exact Or.inr (Or.inr (Or.inl h)))
+    · apply g.cliqueFree K
+      refine ⟨fun a ha b hb hab => ?_, hK.2⟩
+      rcases (hadj a b).mp (hK.1 ha hb hab) with h | ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · exact h
+      · exact (hin ⟨by rw [← h1]; exact mem_coe.mp ha, by rw [← h2]; exact mem_coe.mp hb⟩).elim
+      · exact (hin ⟨by rw [← h2]; exact mem_coe.mp hb, by rw [← h1]; exact mem_coe.mp ha⟩).elim
+  exact { degree_le := hdeg, cliqueFree := hfree,
+          not_colorable := fun h => g.not_colorable (h.mono_left hle), fewest := g.fewest }
+
+/-- **Normal form.**  Above any minimum-order counterexample on the same vertices there is one whose
+vertices of degree at most 8 are pairwise adjacent. -/
+theorem exists_low_clique (g : Minimum G) :
+    ∃ (G' : SimpleGraph V) (_ : DecidableRel G'.Adj), Minimum G' ∧ G ≤ G' ∧
+      ∀ u v, u ≠ v → G'.degree u ≤ 8 → G'.degree v ≤ 8 → G'.Adj u v := by
+  have key : ∀ n : ℕ, ∀ (H : SimpleGraph V) [DecidableRel H.Adj], Minimum H →
+      {p : V × V | ¬ H.Adj p.1 p.2}.ncard = n →
+      ∃ (G' : SimpleGraph V) (_ : DecidableRel G'.Adj), Minimum G' ∧ H ≤ G' ∧
+        ∀ u v, u ≠ v → G'.degree u ≤ 8 → G'.degree v ≤ 8 → G'.Adj u v := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      intro H instH hH hn
+      by_cases hall : ∀ u v, u ≠ v → H.degree u ≤ 8 → H.degree v ≤ 8 → H.Adj u v
+      · exact ⟨H, instH, hH, le_rfl, hall⟩
+      · push Not at hall
+        obtain ⟨u, v, huv, du, dv, hnadj⟩ := hall
+        obtain ⟨G₁, inst₁, hG₁, hadj₁⟩ := add_low_edge hH huv hnadj du dv
+        have hle : H ≤ G₁ := fun a b h => (hadj₁ a b).mpr (Or.inl h)
+        have hss : {p : V × V | ¬ G₁.Adj p.1 p.2} ⊂ {p : V × V | ¬ H.Adj p.1 p.2} := by
+          refine ⟨fun p hp h => hp (hle h), fun hsub => ?_⟩
+          have h1 : (u, v) ∈ {p : V × V | ¬ H.Adj p.1 p.2} := hnadj
+          exact hsub h1 ((hadj₁ u v).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
+        have hlt := Set.ncard_lt_ncard hss
+        rw [hn] at hlt
+        obtain ⟨G', inst', hmin, hle', hlow⟩ := ih _ hlt G₁ hG₁ rfl
+        exact ⟨G', inst', hmin, hle.trans hle', hlow⟩
+  exact key _ G g rfl
+
 end BK9.Reverse.Eight
