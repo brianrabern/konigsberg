@@ -103,6 +103,9 @@ jobs:
           #print axioms BK9.Reverse.Eight.exists_low_clique
           #print axioms BK9.Reverse.Eight.low_card_le_seven
           #print axioms BK9.Reverse.Eight.exists_nearly_regular
+          #print axioms BK9.Reverse.Eight.minimum_of_le
+          #print axioms BK9.Reverse.Eight.clique_meets_eight
+          #print axioms BK9.Reverse.Eight.exterior_seven_or_colorable
           LEAN
           set -o pipefail
           lake build Seven.Eight 2>&1 | tail -80

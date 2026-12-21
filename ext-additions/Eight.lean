@@ -2935,4 +2935,122 @@ theorem exists_nearly_regular (g : Minimum G) :
   obtain ⟨G', inst, hmin, hle, hlow⟩ := exists_low_clique g
   exact ⟨G', inst, hmin, hle, hlow, low_card_le_seven hmin hlow⟩
 
+/-! ### Subgraphs on the same vertices, and cliques that meet an 8-clique -/
+
+/-- **A spanning subgraph of a minimum-order counterexample that is not 8-colourable is itself a
+minimum-order counterexample.**  So every theorem about minimum-order counterexamples applies to it;
+read the other way, a spanning subgraph that violates such a theorem is 8-colourable. -/
+theorem minimum_of_le (g : Minimum G) {G' : SimpleGraph V} [DecidableRel G'.Adj] (hle : G' ≤ G)
+    (hbad : ¬ G'.Colorable 8) : Minimum G' := by
+  have hdeg : ∀ w, G'.degree w ≤ 9 := by
+    intro w
+    have hsub : G'.neighborFinset w ⊆ G.neighborFinset w := by
+      intro t ht
+      rw [SimpleGraph.mem_neighborFinset] at ht
+      rw [SimpleGraph.mem_neighborFinset]
+      exact hle ht
+    have h1 := card_le_card hsub
+    rw [SimpleGraph.card_neighborFinset_eq_degree,
+      SimpleGraph.card_neighborFinset_eq_degree] at h1
+    exact h1.trans (g.degree_le w)
+  have hfree : G'.CliqueFree 9 := by
+    intro K hK
+    exact g.cliqueFree K ⟨fun a ha b hb hab => hle (hK.1 ha hb hab), hK.2⟩
+  exact { degree_le := hdeg, cliqueFree := hfree, not_colorable := hbad, fewest := g.fewest }
+
+/-- **A clique that meets an 8-clique `Q` and is not contained in it has at most three vertices.** -/
+theorem clique_meets_eight (g : Minimum G) {Q S : Finset V} (hQ : G.IsNClique 8 Q)
+    (hS : G.IsClique (S : Set V)) {q x : V} (hq : q ∈ S) (hqQ : q ∈ Q) (hx : x ∈ S)
+    (hxQ : x ∉ Q) : S.card ≤ 3 := by
+  have hone : ∀ t ∈ S, t ∈ Q → t = q := by
+    intro t ht htQ
+    by_contra hne
+    have hsub : ({q, t} : Finset V) ⊆ Q.filter fun y => G.Adj x y := by
+      intro y hy
+      rcases mem_insert.mp hy with h | h
+      · rw [h]
+        exact mem_filter.mpr ⟨hqQ, hS (mem_coe.mpr hx) (mem_coe.mpr hq)
+          (fun e => hxQ (by rw [e]; exact hqQ))⟩
+      · rw [mem_singleton.mp h]
+        exact mem_filter.mpr ⟨htQ, hS (mem_coe.mpr hx) (mem_coe.mpr ht)
+          (fun e => hxQ (by rw [e]; exact htQ))⟩
+    have h1 := card_le_card hsub
+    have h2 : ({q, t} : Finset V).card = 2 := card_pair (fun e => hne e.symm)
+    have h3 := le_one_of_eight g hQ hxQ
+    omega
+  have hsub : S ⊆ insert q (univ.filter fun y => y ∉ Q ∧ G.Adj q y) := by
+    intro t ht
+    by_cases htQ : t ∈ Q
+    · rw [hone t ht htQ]
+      exact mem_insert_self _ _
+    · exact mem_insert_of_mem (mem_filter.mpr ⟨mem_univ _, htQ,
+        hS (mem_coe.mpr hq) (mem_coe.mpr ht) (fun e => htQ (by rw [← e]; exact hqQ))⟩)
+  have h1 := card_le_card hsub
+  have h2 := card_insert_le q (univ.filter fun y => y ∉ Q ∧ G.Adj q y)
+  have h3 := out_card_le g.degree_le hQ hqQ
+  omega
+
+/-- A 7-clique lies inside a given 8-clique or is disjoint from it. -/
+theorem seven_inside_or_disjoint (g : Minimum G) {Q S : Finset V} (hQ : G.IsNClique 8 Q)
+    (hS : G.IsNClique 7 S) : S ⊆ Q ∨ Disjoint S Q := by
+  by_cases hsub : S ⊆ Q
+  · exact Or.inl hsub
+  · refine Or.inr ?_
+    rw [disjoint_left]
+    intro q hq hqQ
+    obtain ⟨x, hx, hxQ⟩ := not_subset.mp hsub
+    have h := clique_meets_eight g hQ hS.1 hq hqQ hx hxQ
+    have h7 := hS.2
+    omega
+
+/-- **A 7-clique outside an 8-clique, or two clique edges that cannot both be spared.**  Let `Q` be an
+8-clique and `q₁q₂`, `q₃q₄` two disjoint edges of it, and let `G'` be a spanning subgraph of `G`
+without these two edges.  Either some 7-clique of `G` is disjoint from `Q`, or `G'` is 8-colourable. -/
+theorem exterior_seven_or_colorable (g : Minimum G) {Q : Finset V} (hQ : G.IsNClique 8 Q)
+    {q₁ q₂ q₃ q₄ : V} (h₁ : q₁ ∈ Q) (h₂ : q₂ ∈ Q) (h₃ : q₃ ∈ Q) (h₄ : q₄ ∈ Q)
+    (d12 : q₁ ≠ q₂) (d34 : q₃ ≠ q₄) (d13 : q₁ ≠ q₃) (d14 : q₁ ≠ q₄) (d23 : q₂ ≠ q₃)
+    (d24 : q₂ ≠ q₄) {G' : SimpleGraph V} [DecidableRel G'.Adj] (hle : G' ≤ G)
+    (n12 : ¬ G'.Adj q₁ q₂) (n34 : ¬ G'.Adj q₃ q₄) :
+    (∃ S, G.IsNClique 7 S ∧ Disjoint S Q) ∨ G'.Colorable 8 := by
+  by_cases hcol : G'.Colorable 8
+  · exact Or.inr hcol
+  · refine Or.inl ?_
+    have g' := minimum_of_le g hle hcol
+    obtain ⟨S, hS⟩ := minimum_seven g'
+    have hSG : G.IsNClique 7 S := ⟨fun a ha b hb hab => hle (hS.1 ha hb hab), hS.2⟩
+    refine ⟨S, hSG, ?_⟩
+    rcases seven_inside_or_disjoint g hQ hSG with hsub | hd
+    · exfalso
+      have hmiss : (Q \ S).card = 1 := by
+        have e1 := card_sdiff_add_card_eq_card hsub
+        have e2 := hQ.2
+        have e3 := hS.2
+        omega
+      by_cases c1 : q₁ ∈ S ∧ q₂ ∈ S
+      · exact n12 (hS.1 (mem_coe.mpr c1.1) (mem_coe.mpr c1.2) d12)
+      · by_cases c2 : q₃ ∈ S ∧ q₄ ∈ S
+        · exact n34 (hS.1 (mem_coe.mpr c2.1) (mem_coe.mpr c2.2) d34)
+        · obtain ⟨a, haQ, haS, ha⟩ : ∃ a, a ∈ Q ∧ a ∉ S ∧ (a = q₁ ∨ a = q₂) := by
+            by_cases h : q₁ ∈ S
+            · exact ⟨q₂, h₂, fun h' => c1 ⟨h, h'⟩, Or.inr rfl⟩
+            · exact ⟨q₁, h₁, h, Or.inl rfl⟩
+          obtain ⟨b, hbQ, hbS, hb⟩ : ∃ b, b ∈ Q ∧ b ∉ S ∧ (b = q₃ ∨ b = q₄) := by
+            by_cases h : q₃ ∈ S
+            · exact ⟨q₄, h₄, fun h' => c2 ⟨h, h'⟩, Or.inr rfl⟩
+            · exact ⟨q₃, h₃, h, Or.inl rfl⟩
+          have hab : a ≠ b := by
+            rcases ha with e | e <;> rcases hb with e' | e'
+            · rw [e, e']
+              exact d13
+            · rw [e, e']
+              exact d14
+            · rw [e, e']
+              exact d23
+            · rw [e, e']
+              exact d24
+          have h2 : 1 < (Q \ S).card := one_lt_card.mpr
+            ⟨a, mem_sdiff.mpr ⟨haQ, haS⟩, b, mem_sdiff.mpr ⟨hbQ, hbS⟩, hab⟩
+          omega
+    · exact hd
+
 end BK9.Reverse.Eight
