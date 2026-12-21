@@ -121,6 +121,10 @@ jobs:
           #print axioms BK9.Split.trail_step
           #print axioms BK9.Split.low_joined
           #print axioms BK9.Split.exists_low_joined
+          #print axioms BK9.Split.seven_clique_or_gap
+          #print axioms BK9.Split.gap_pair
+          #print axioms BK9.Split.rabernSeven
+          #print axioms BK9.Split.k7_or_exact_triangle'
           LEAN
           set -o pipefail
           lake build BK9.Split 2>&1 | tail -150
