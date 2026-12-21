@@ -11,6 +11,7 @@ on:
       - '.github/workflows/check-external-k7.yml'
       - 'ext-additions/Eight.lean'
       - 'ext-additions/Hall.lean'
+      - 'ext-additions/Named.lean'
 
 permissions:
   contents: read
@@ -112,3 +113,28 @@ jobs:
           lake env lean EightAudit.lean | tee eight.out
           if grep -q sorryAx eight.out; then echo "EIGHT: sorryAx FOUND"; exit 1; fi
           echo "EIGHT: $(grep -c 'depends on axioms' eight.out) theorems audited"
+      - name: named colours on top of both (Seven/Named.lean)
+        working-directory: ext/proofs/k7-minimum
+        run: |
+          cp ../../../ours/ext-additions/Named.lean Seven/Named.lean
+          grep -nE "\bsorry\b|\badmit\b|^\s*axiom\b|native_decide" Seven/Named.lean || echo "(no sorry in Named.lean)"
+          cat > NamedAudit.lean <<'LEAN'
+          import Seven.Named
+          #print axioms BK9.Reverse.Named.named_of_matched
+          #print axioms BK9.Reverse.Named.statement_of_named
+          #print axioms BK9.Reverse.Named.named_on
+          #print axioms BK9.Reverse.Named.absorb_eight
+          #print axioms BK9.Reverse.Named.adjacent_contacts
+          #print axioms BK9.Reverse.Named.absorb_eight_matched
+          #print axioms BK9.Reverse.Named.no_eight_of_matched
+          #check @BK9.Reverse.Named.absorb_eight
+          #check @BK9.Reverse.Named.adjacent_contacts
+          #check @BK9.Reverse.Named.no_eight_of_matched
+          #print BK9.Reverse.Named.NamedBelow
+          #print BK9.Reverse.Named.MatchedBelow
+          LEAN
+          set -o pipefail
+          lake build Seven.Named 2>&1 | tail -80
+          lake env lean NamedAudit.lean | tee named.out
+          if grep -q sorryAx named.out; then echo "NAMED: sorryAx FOUND"; exit 1; fi
+          echo "NAMED: $(grep -c 'depends on axioms' named.out) theorems audited"
