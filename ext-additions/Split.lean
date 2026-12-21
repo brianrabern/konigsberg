@@ -1820,4 +1820,63 @@ theorem k7_or_exact_triangle' (hΔ : ∀ v, G.degree v ≤ 9) (hno : ¬ G.Colora
             degIn G (insert h A) y = 7 ∧ degIn G (insert h A) z = 7 :=
   k7_or_exact_triangle (rabernSeven G) hΔ hno
 
+/-! ### Around the cycle of holes and around a vertex with seven neighbours in `A` -/
+
+/-- **Room around the cycle of holes.**  In a graph with no `K₇`, at an optimal `(6, 2)` state: for
+every vertex `v` of the cycle of holes and every `w` in `A`, the neighbours of `w` in `A`, plus one
+if `w` is adjacent to `v`, are at most seven.  So a vertex of `A` with seven neighbours in `A` is
+adjacent to no vertex of the cycle, and the seven neighbours in `A` of a cycle vertex have at most
+six neighbours in `A` each. -/
+theorem Opt.six_two_cycle_room (hU : Crit G 8 U) (hΔ : ∀ v, G.degree v ≤ 9) (hK : G.CliqueFree 7)
+    (ho : Opt G 6 2 U h A R) :
+    ∃ C ⊆ insert h R, h ∈ C ∧ OddCycleOn G C ∧ (∀ v ∈ C, degIn G (insert h R) v = 2) ∧
+      ∀ v ∈ C, Opt G 6 2 U v A ((insert h R).erase v) ∧ degIn G A v = 7 ∧
+        ∀ w ∈ A, degIn G A w + (if G.Adj w v then 1 else 0) ≤ 7 := by
+  obtain ⟨C, hCJ, hhC, hodd, hdeg, hall⟩ := ho.six_two_cycle hU hΔ hK
+  refine ⟨C, hCJ, hhC, hodd, hdeg, fun v hv => ⟨(hall v hv).1, (hall v hv).2, fun w hw => ?_⟩⟩
+  have hov := (hall v hv).1
+  have h7 := hov.six_two_degIn_J_le hU hΔ (mem_insert_of_mem hw)
+  rw [degIn_insert_of_notMem hov.1.notMem_left] at h7
+  exact h7
+
+/-- **The neighbours in `R` of a vertex with seven neighbours in `A`.**  At an optimal `(6, 2)` state
+(no assumption on cliques), a vertex `y` of `A` with seven neighbours in `A` has exactly two
+neighbours in `R`, and each of them has at least seven neighbours in `A`. -/
+theorem Opt.six_two_heavy (hΔ : ∀ v, G.degree v ≤ 9) (ho : Opt G 6 2 U h A R) {y u : V}
+    (hy : y ∈ A) (hu : u ∈ R) (hadj : G.Adj u y) (h7 : degIn G A y = 7) :
+    degIn G R y = 2 ∧ 7 ≤ degIn G A u := by
+  have hyR : y ∉ R := fun hyR => Finset.disjoint_left.mp ho.1.2.2.1 hy hyR
+  have hsum : degIn G A y + degIn G R y ≤ G.degree y := by
+    rw [← degIn_union ho.1.2.2.1]
+    exact degIn_le_degree _ _
+  have h9 := hΔ y
+  have h2 : degIn G R y = 2 := by
+    by_contra hne
+    have hlt : degIn G R y < 2 := by omega
+    have hc : ColOn G (insert y R) 2 := by
+      refine colOn_of_degIn_lt (v := y) ?_ ?_
+      · rw [erase_insert hyR]
+        exact ho.1.2.2.2.2
+      · rw [degIn_insert_self]
+        exact hlt
+    have hle := ho.cross_le hy hc
+    omega
+  refine ⟨h2, ?_⟩
+  by_cases hc : ColOn G (insert u (A.erase y)) 6
+  · have hex := ho.six_two_exchange hy hu hadj h7 h2 hc
+    omega
+  · obtain ⟨F, hFsub, hF⟩ := exists_crit (insert u (A.erase y)) hc
+    have huF : u ∈ F := by
+      by_contra huF
+      refine hF.1 (ho.1.2.2.2.1.mono fun x hx => ?_)
+      rcases mem_insert.mp (hFsub hx) with e | hx'
+      · exact absurd (by rw [← e]; exact hx) huF
+      · exact (mem_erase.mp hx').2
+    have e1 := hF.le_degIn huF
+    have e2 := degIn_mono (G := G) hFsub u
+    have e3 : degIn G (insert u (A.erase y)) u = degIn G (A.erase y) u := by
+      rw [degIn_insert_self]
+    have e4 := degIn_erase_add (G := G) hy hadj
+    omega
+
 end BK9.Split

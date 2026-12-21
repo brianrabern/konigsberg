@@ -125,6 +125,8 @@ jobs:
           #print axioms BK9.Split.gap_pair
           #print axioms BK9.Split.rabernSeven
           #print axioms BK9.Split.k7_or_exact_triangle'
+          #print axioms BK9.Split.Opt.six_two_cycle_room
+          #print axioms BK9.Split.Opt.six_two_heavy
           LEAN
           set -o pipefail
           lake build BK9.Split 2>&1 | tail -150
