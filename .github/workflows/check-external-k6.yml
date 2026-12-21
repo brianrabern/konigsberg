@@ -136,6 +136,7 @@ jobs:
           #print axioms BK9.Split.rabern_removable
           #print axioms BK9.Split.rabern_critical
           #print axioms BK9.Split.k9_or_high_k4
+          #print axioms BK9.Split.bk_odd_or_high_clique
           LEAN
           set -o pipefail
           lake build BK9.Split 2>&1 | tail -150

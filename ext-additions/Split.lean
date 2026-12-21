@@ -4724,4 +4724,27 @@ theorem k9_or_high_k4 (hΔ : ∀ v, G.degree v ≤ 9) (hno : ¬ G.Colorable 8) :
     have a3 := hΔ v
     omega⟩)⟩
 
+/-- **The Borodin–Kostochka conjecture for every odd maximum degree at least seven, for graphs
+whose vertices of maximum degree contain no clique on half of them** (Kostochka, Rabern, Stiebitz;
+Rabern).  Let `tt ≥ 3`.  If every degree is at most `2 tt + 1` and `G` is not `2 tt`-colourable,
+then `G` contains a clique on `2 tt + 1` vertices, or `tt` pairwise adjacent vertices of degree
+`2 tt + 1`. -/
+theorem bk_odd_or_high_clique {tt : ℕ} (ht : 3 ≤ tt) (hΔ : ∀ v, G.degree v ≤ tt + tt + 1)
+    (hno : ¬ G.Colorable (tt + tt)) :
+    (∃ Q : Finset V, G.IsNClique (tt + tt + 1) Q) ∨
+      ∃ T : Finset V, G.IsNClique tt T ∧ ∀ v ∈ T, G.degree v = tt + tt + 1 := by
+  by_cases hex : ∃ T : Finset V, G.IsNClique tt T ∧ ∀ v ∈ T, G.degree v = tt + tt + 1
+  · exact Or.inr hex
+  left
+  rw [← colOn_univ_iff] at hno
+  obtain ⟨U, -, hU⟩ := exists_crit univ hno
+  haveI : Fact (3 ≤ tt) := ⟨ht⟩
+  have hdeg : ∀ v ∈ U, degIn G U v ≤ tt + tt + 1 := fun v _ =>
+    le_trans (degIn_le_degree _ _) (hΔ v)
+  exact ⟨U, rabern_critical G U hU hdeg (fun T _ hTc hTd => hex ⟨T, hTc, fun v hv => by
+    have a1 := hTd v hv
+    have a2 := degIn_le_degree (G := G) U v
+    have a3 := hΔ v
+    omega⟩)⟩
+
 end BK9.Split
