@@ -1000,7 +1000,8 @@ theorem not_seven_of_eight (g : Minimum G) {Q : Finset V} (hQ : G.IsNClique 8 Q)
     have e1 := card_erase_of_mem hq
     have e2 := hQ.2
     omega
-  exact no_two_over_seven g hW (fun e => hx (e ▸ hq))
+  have hqx : q ≠ x := fun e => hx (e ▸ hq)
+  exact no_two_over_seven g hW (x₁ := q) (x₂ := x) hqx
     (fun w hw => hQ.1 (mem_coe.mpr hq) (mem_coe.mpr (mem_erase.mp hw).2)
       (fun e => (mem_erase.mp hw).1 e.symm)) hj
 
