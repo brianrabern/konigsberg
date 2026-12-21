@@ -13,6 +13,7 @@ on:
       - 'ext-additions/Hall.lean'
       - 'ext-additions/Named.lean'
       - 'ext-additions/NamedBrooks.lean'
+      - 'ext-additions/NamedFive.lean'
 
 permissions:
   contents: read
@@ -157,3 +158,19 @@ jobs:
           lake env lean NamedBrooksAudit.lean | tee namedbrooks.out
           if grep -q sorryAx namedbrooks.out; then echo "NAMEDBROOKS: sorryAx FOUND"; exit 1; fi
           echo "NAMEDBROOKS: $(grep -c 'depends on axioms' namedbrooks.out) theorems audited"
+      - name: named colours for graphs with no 5-clique (Seven/NamedFive.lean)
+        working-directory: ext/proofs/k7-minimum
+        run: |
+          cp ../../../ours/ext-additions/NamedFive.lean Seven/NamedFive.lean
+          grep -nE "\bsorry\b|\badmit\b|^\s*axiom\b|native_decide" Seven/NamedFive.lean || echo "(no sorry in NamedFive.lean)"
+          cat > NamedFiveAudit.lean <<'LEAN'
+          import Seven.NamedFive
+          #print axioms BK9.NamedBrooks.listCol_named
+          #print axioms BK9.NamedBrooks.named_of_cliqueFree_five
+          #check @BK9.NamedBrooks.named_of_cliqueFree_five
+          LEAN
+          set -o pipefail
+          lake build Seven.NamedFive 2>&1 | tail -80
+          lake env lean NamedFiveAudit.lean | tee namedfive.out
+          if grep -q sorryAx namedfive.out; then echo "NAMEDFIVE: sorryAx FOUND"; exit 1; fi
+          echo "NAMEDFIVE: $(grep -c 'depends on axioms' namedfive.out) theorems audited"
