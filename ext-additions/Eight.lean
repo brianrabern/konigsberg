@@ -484,4 +484,524 @@ theorem two_low (g : Minimum G) {Q : Finset V} (hQ : G.IsNClique 8 Q) {q₁ q₂
       · exact absurd h hw1.1
       · exact absurd h hw2.1
 
+/-! ### No two vertices over a 7-clique
+
+Cranston and Rabern, Lemmas 2.3–2.5 at `k = 9`, in the form: a minimum-order counterexample has no
+7-clique with two further vertices joined to all of it. -/
+
+/-- Two vertices joined to a 7-clique are not adjacent. -/
+theorem not_adj_of_joined (g : Minimum G) {W : Finset V} (hW : G.IsNClique 7 W) {p r : V}
+    (hp : ∀ w ∈ W, G.Adj p w) (hr : ∀ w ∈ W, G.Adj r w) : ¬ G.Adj p r := by
+  intro hpr
+  exact g.cliqueFree _ ((hW.insert hr).insert (fun b hb => by
+    rcases mem_insert.mp hb with h | h
+    · rw [h]
+      exact hpr
+    · exact hp b h))
+
+/-- A vertex of a 7-clique joined to two further vertices has at most one neighbour elsewhere. -/
+theorem card_off_le_one (hdeg : ∀ v, G.degree v ≤ 9) {W : Finset V} (hW : G.IsNClique 7 W)
+    {x₁ x₂ w : V} (h12 : x₁ ≠ x₂) (a1 : ∀ w ∈ W, G.Adj x₁ w) (a2 : ∀ w ∈ W, G.Adj x₂ w)
+    (hw : w ∈ W) : (G.neighborFinset w \ insert x₁ (insert x₂ W)).card ≤ 1 := by
+  have n1 : x₁ ∉ W := fun h => G.ne_of_adj (a1 x₁ h) rfl
+  have n2 : x₂ ∉ W := fun h => G.ne_of_adj (a2 x₂ h) rfl
+  have hsub : insert x₁ (insert x₂ (W.erase w)) ∪
+      (G.neighborFinset w \ insert x₁ (insert x₂ W)) ⊆ G.neighborFinset w := by
+    intro t ht
+    rcases mem_union.mp ht with ht | ht
+    · rw [SimpleGraph.mem_neighborFinset]
+      rcases mem_insert.mp ht with h | ht
+      · rw [h]
+        exact (a1 w hw).symm
+      rcases mem_insert.mp ht with h | ht
+      · rw [h]
+        exact (a2 w hw).symm
+      · exact hW.1 (mem_coe.mpr hw) (mem_coe.mpr (mem_erase.mp ht).2)
+          (fun e => (mem_erase.mp ht).1 e.symm)
+    · exact (mem_sdiff.mp ht).1
+  have hdisj : Disjoint (insert x₁ (insert x₂ (W.erase w)))
+      (G.neighborFinset w \ insert x₁ (insert x₂ W)) := by
+    rw [disjoint_left]
+    intro t ht ht'
+    apply (mem_sdiff.mp ht').2
+    rcases mem_insert.mp ht with h | ht
+    · rw [h]
+      exact mem_insert_self _ _
+    rcases mem_insert.mp ht with h | ht
+    · rw [h]
+      exact mem_insert_of_mem (mem_insert_self _ _)
+    · exact mem_insert_of_mem (mem_insert_of_mem (mem_erase.mp ht).2)
+  have c1 : (insert x₂ (W.erase w)).card = (W.erase w).card + 1 :=
+    card_insert_of_notMem (fun h => n2 (mem_erase.mp h).2)
+  have c2 : (insert x₁ (insert x₂ (W.erase w))).card = (insert x₂ (W.erase w)).card + 1 :=
+    card_insert_of_notMem (fun h => by
+      rcases mem_insert.mp h with h | h
+      · exact h12 h
+      · exact n1 (mem_erase.mp h).2)
+  have c3 := card_erase_of_mem hw
+  have c4 := hW.2
+  have c5 := card_le_card hsub
+  rw [card_union_of_disjoint hdisj, SimpleGraph.card_neighborFinset_eq_degree] at c5
+  have c6 := hdeg w
+  omega
+
+/-- **Extension over `E₂ ∨ K₇`.**  Let `x₁`, `x₂` be joined to the 7-clique `W` and let `φ` colour the
+rest.  If two vertices of `W` (possibly equal) never see the same colour on the rest, the colouring
+extends to the whole graph; so this cannot happen in a counterexample. -/
+theorem extend_over (g : Minimum G) {W : Finset V} (hW : G.IsNClique 7 W) {x₁ x₂ : V}
+    (h12 : x₁ ≠ x₂) (a1 : ∀ w ∈ W, G.Adj x₁ w) (a2 : ∀ w ∈ W, G.Adj x₂ w) (φ : V → Fin 8)
+    (hφ : ∀ u v, u ∉ insert x₁ (insert x₂ W) → v ∉ insert x₁ (insert x₂ W) → G.Adj u v →
+      φ u ≠ φ v)
+    {w₁ w₂ : V} (hw₁ : w₁ ∈ W) (hw₂ : w₂ ∈ W)
+    (hsep : ∀ u v, u ∉ insert x₁ (insert x₂ W) → v ∉ insert x₁ (insert x₂ W) →
+      G.Adj w₁ u → G.Adj w₂ v → φ u ≠ φ v) : False := by
+  have hF : ∀ v, v ∉ insert x₁ (insert x₂ W) ↔ v ≠ x₁ ∧ v ≠ x₂ ∧ v ∉ W := by
+    intro v
+    simp only [mem_insert, not_or]
+  obtain ⟨t, ht⟩ : ∃ t : Fin 8,
+      t ∉ ((G.neighborFinset x₁ \ W) ∪ (G.neighborFinset x₂ \ W)).image φ := by
+    by_contra hcon
+    push Not at hcon
+    have hall : (univ : Finset (Fin 8)) ⊆
+        ((G.neighborFinset x₁ \ W) ∪ (G.neighborFinset x₂ \ W)).image φ := fun t _ => hcon t
+    have h1 := card_le_card hall
+    have h2 := card_image_le (s := (G.neighborFinset x₁ \ W) ∪ (G.neighborFinset x₂ \ W)) (f := φ)
+    have h3 := card_union_le (G.neighborFinset x₁ \ W) (G.neighborFinset x₂ \ W)
+    have h4 := card_nbrs_off_le g.degree_le hW a1
+    have h5 := card_nbrs_off_le g.degree_le hW a2
+    rw [card_univ, Fintype.card_fin] at h1
+    omega
+  have htU : ∀ i v, (i = x₁ ∨ i = x₂) → v ∉ W → G.Adj i v → φ v ≠ t := by
+    intro i v hi hvW hiv e
+    apply ht
+    rw [← e]
+    apply mem_image_of_mem
+    rcases hi with h | h
+    · rw [h] at hiv
+      exact mem_union_left _ (mem_sdiff.mpr
+        ⟨by rw [SimpleGraph.mem_neighborFinset]; exact hiv, hvW⟩)
+    · rw [h] at hiv
+      exact mem_union_right _ (mem_sdiff.mpr
+        ⟨by rw [SimpleGraph.mem_neighborFinset]; exact hiv, hvW⟩)
+  obtain ⟨ψ, hψd⟩ : ∃ ψ : V → Fin 8, ∀ v, ψ v = if v = x₁ ∨ v = x₂ then t else φ v :=
+    ⟨fun v => if v = x₁ ∨ v = x₂ then t else φ v, fun _ => rfl⟩
+  have hψ : ∀ u v, u ∉ W → v ∉ W → G.Adj u v → ψ u ≠ ψ v := by
+    intro u v huW hvW huv
+    rw [hψd u, hψd v]
+    by_cases hu : u = x₁ ∨ u = x₂
+    · by_cases hv : v = x₁ ∨ v = x₂
+      · exfalso
+        rcases hu with h | h <;> rcases hv with h' | h'
+        · rw [h, h'] at huv
+          exact G.ne_of_adj huv rfl
+        · rw [h, h'] at huv
+          exact not_adj_of_joined g hW a1 a2 huv
+        · rw [h, h'] at huv
+          exact not_adj_of_joined g hW a2 a1 huv
+        · rw [h, h'] at huv
+          exact G.ne_of_adj huv rfl
+      · rw [if_pos hu, if_neg hv]
+        exact fun e => htU u v hu hvW huv e.symm
+    · by_cases hv : v = x₁ ∨ v = x₂
+      · rw [if_neg hu, if_pos hv]
+        exact htU v u hv huW huv.symm
+      · rw [if_neg hu, if_neg hv]
+        push Not at hu hv
+        exact hφ u v ((hF u).mpr ⟨hu.1, hu.2, huW⟩) ((hF v).mpr ⟨hv.1, hv.2, hvW⟩) huv
+  obtain ⟨S, hSW, hlt⟩ := Attach.exists_hall_violator W ψ hψ g.not_colorable
+  have hSpos : S.Nonempty := by
+    by_contra hne
+    rw [not_nonempty_iff_eq_empty] at hne
+    subst hne
+    simp at hlt
+  obtain ⟨q0, hq0⟩ := hSpos
+  -- a neighbour outside `W` is `x₁`, `x₂` (colour `t`) or lies off `F`
+  have hout : ∀ x, x ∉ W → ψ x = t ∨ (x ∉ insert x₁ (insert x₂ W) ∧ ψ x = φ x) := by
+    intro x hxW
+    rw [hψd x]
+    by_cases hx : x = x₁ ∨ x = x₂
+    · exact Or.inl (if_pos hx)
+    · right
+      rw [if_neg hx]
+      push Not at hx
+      exact ⟨(hF x).mpr ⟨hx.1, hx.2, hxW⟩, rfl⟩
+  have hsix : ∀ q ∈ W, 6 ≤ ((Attach.seen G W ψ q)ᶜ).card := by
+    intro q hq
+    have hsub : Attach.seen G W ψ q ⊆
+        insert t ((G.neighborFinset q \ insert x₁ (insert x₂ W)).image φ) := by
+      intro c hc
+      obtain ⟨x, hxW, hqx, hcx⟩ := Attach.mem_seen.mp hc
+      rcases hout x hxW with h | ⟨hxF, h⟩
+      · rw [← hcx, h]
+        exact mem_insert_self _ _
+      · rw [← hcx, h]
+        exact mem_insert_of_mem (mem_image_of_mem φ (mem_sdiff.mpr
+          ⟨by rw [SimpleGraph.mem_neighborFinset]; exact hqx, hxF⟩))
+    have h1 := card_le_card hsub
+    have h2 := card_insert_le t ((G.neighborFinset q \ insert x₁ (insert x₂ W)).image φ)
+    have h3 := card_image_le (s := G.neighborFinset q \ insert x₁ (insert x₂ W)) (f := φ)
+    have h4 := card_off_le_one g.degree_le hW h12 a1 a2 hq
+    rw [card_compl, Fintype.card_fin]
+    omega
+  have hU' : ((Attach.seen G W ψ q0)ᶜ).card ≤ (S.biUnion fun q => (Attach.seen G W ψ q)ᶜ).card :=
+    card_le_card (subset_biUnion_of_mem (fun q => (Attach.seen G W ψ q)ᶜ) hq0)
+  have h6 := hsix q0 (hSW hq0)
+  have hS7 := card_le_card hSW
+  have hW7 := hW.2
+  by_cases hboth : w₁ ∈ S ∧ w₂ ∈ S
+  · have hbig : ({t} : Finset (Fin 8))ᶜ ⊆ S.biUnion fun q => (Attach.seen G W ψ q)ᶜ := by
+      intro c hc
+      rw [mem_compl, mem_singleton] at hc
+      rw [mem_biUnion]
+      by_cases h1 : c ∈ Attach.seen G W ψ w₁
+      · refine ⟨w₂, hboth.2, ?_⟩
+        rw [mem_compl]
+        intro h2
+        obtain ⟨u, huW, hwu, hcu⟩ := Attach.mem_seen.mp h1
+        obtain ⟨v, hvW, hwv, hcv⟩ := Attach.mem_seen.mp h2
+        rcases hout u huW with h | ⟨huF, hu⟩
+        · exact hc (hcu.symm.trans h)
+        rcases hout v hvW with h | ⟨hvF, hv⟩
+        · exact hc (hcv.symm.trans h)
+        · exact hsep u v huF hvF hwu hwv ((hu.symm.trans hcu).trans (hcv.symm.trans hv))
+      · exact ⟨w₁, hboth.1, mem_compl.mpr h1⟩
+    have h7 := card_le_card hbig
+    rw [card_compl, Fintype.card_fin, card_singleton] at h7
+    omega
+  · have hS6 : S.card ≤ 6 := by
+      rcases not_and_or.mp hboth with h | h
+      · have hsub : S ⊆ W.erase w₁ := fun s hs => mem_erase.mpr ⟨fun e => h (e ▸ hs), hSW hs⟩
+        have h1 := card_le_card hsub
+        have h2 := card_erase_of_mem hw₁
+        omega
+      · have hsub : S ⊆ W.erase w₂ := fun s hs => mem_erase.mpr ⟨fun e => h (e ▸ hs), hSW hs⟩
+        have h1 := card_le_card hsub
+        have h2 := card_erase_of_mem hw₂
+        omega
+    omega
+
+/-- **Adding an edge** (Cranston and Rabern, Lemma 2.3 at `k = 9`).  Let `y ≠ y'` lie in a set `R`
+and each have a neighbour outside `R`.  Either `R` has an 8-colouring separating `y` and `y'`, or
+`y` and `y'` are joined to a common 7-clique inside `R`. -/
+theorem add_edge (g : Minimum G) {R : Finset V} {y y' q q' : V} (hyy : y ≠ y')
+    (hy : y ∈ R) (hy' : y' ∈ R) (hq : q ∉ R) (hq' : q' ∉ R) (hyq : G.Adj y q)
+    (hyq' : G.Adj y' q') :
+    (∃ φ : V → Fin 8, (∀ u ∈ R, ∀ v ∈ R, G.Adj u v → φ u ≠ φ v) ∧ φ y ≠ φ y') ∨
+    (∃ W' : Finset V, W' ⊆ R ∧ G.IsNClique 7 W' ∧ ∀ w ∈ W', G.Adj y w ∧ G.Adj y' w) := by
+  obtain ⟨G', hadj⟩ : ∃ G' : SimpleGraph V, ∀ a b, G'.Adj a b ↔
+      G.Adj a b ∨ (a ≠ b ∧ ((a = y ∧ b = y') ∨ (b = y ∧ a = y'))) :=
+    ⟨G ⊔ SimpleGraph.fromRel (fun a b => a = y ∧ b = y'),
+      fun a b => by simp only [SimpleGraph.sup_adj, SimpleGraph.fromRel_adj]⟩
+  haveI : DecidableRel G'.Adj := Classical.decRel _
+  have hle : ∀ u v, G.Adj u v → G'.Adj u v := fun u v h => (hadj u v).mpr (Or.inl h)
+  have hRne : R ≠ univ := fun h => hq (by rw [h]; exact mem_univ _)
+  have hdeg' : ∀ v ∈ R, degIn G' R v ≤ 9 := by
+    intro v hv
+    by_cases hv1 : v = y
+    · rw [hv1]
+      exact degIn_gain_one g.degree_le G' (z := y') hyq hq (fun u hu => by
+        rcases (hadj y u).mp hu with h | ⟨-, ⟨-, h⟩ | ⟨-, h⟩⟩
+        · exact Or.inl h
+        · exact Or.inr h
+        · exact absurd h hyy)
+    · by_cases hv2 : v = y'
+      · rw [hv2]
+        exact degIn_gain_one g.degree_le G' (z := y) hyq' hq' (fun u hu => by
+          rcases (hadj y' u).mp hu with h | ⟨-, ⟨h, -⟩ | ⟨h, -⟩⟩
+          · exact Or.inl h
+          · exact absurd h.symm hyy
+          · exact Or.inr h)
+      · exact degIn_gain_none g.degree_le G' (fun u hu => by
+          rcases (hadj v u).mp hu with h | ⟨-, ⟨h, -⟩ | ⟨-, h⟩⟩
+          · exact h
+          · exact absurd h hv1
+          · exact absurd h hv2)
+  by_cases hK : ∃ K ⊆ R, G'.IsNClique 9 K
+  · right
+    obtain ⟨K, hKR, hKc⟩ := hK
+    have hpair : y ∈ K ∧ y' ∈ K := by
+      by_contra hcon
+      apply g.cliqueFree K
+      refine ⟨fun a ha b hb hab => ?_, hKc.2⟩
+      rcases (hadj a b).mp (hKc.1 ha hb hab) with h | ⟨-, ⟨e1, e2⟩ | ⟨e1, e2⟩⟩
+      · exact h
+      · exact (hcon ⟨e1 ▸ mem_coe.mp ha, e2 ▸ mem_coe.mp hb⟩).elim
+      · exact (hcon ⟨e1 ▸ mem_coe.mp hb, e2 ▸ mem_coe.mp ha⟩).elim
+    obtain ⟨hk1, hk2⟩ := hpair
+    refine ⟨(K.erase y).erase y', fun w hw => hKR (mem_erase.mp (mem_erase.mp hw).2).2,
+      ⟨?_, ?_⟩, ?_⟩
+    · intro a ha b hb hab
+      have ha' := mem_erase.mp (mem_coe.mp ha)
+      have hb' := mem_erase.mp (mem_coe.mp hb)
+      have ha'' := mem_erase.mp ha'.2
+      have hb'' := mem_erase.mp hb'.2
+      rcases (hadj a b).mp (hKc.1 (mem_coe.mpr ha''.2) (mem_coe.mpr hb''.2) hab) with
+        h | ⟨-, ⟨h, -⟩ | ⟨h, -⟩⟩
+      · exact h
+      · exact absurd h ha''.1
+      · exact absurd h hb''.1
+    · have e1 := card_erase_of_mem (mem_erase.mpr ⟨hyy.symm, hk2⟩ : y' ∈ K.erase y)
+      have e2 := card_erase_of_mem hk1
+      have e3 := hKc.2
+      omega
+    · intro w hw
+      have hw1 := mem_erase.mp hw
+      have hw2 := mem_erase.mp hw1.2
+      constructor
+      · rcases (hadj y w).mp (hKc.1 (mem_coe.mpr hk1) (mem_coe.mpr hw2.2)
+          (fun e => hw2.1 e.symm)) with h | ⟨-, ⟨-, h⟩ | ⟨h, -⟩⟩
+        · exact h
+        · exact absurd h hw1.1
+        · exact absurd h hw2.1
+      · rcases (hadj y' w).mp (hKc.1 (mem_coe.mpr hk2) (mem_coe.mpr hw2.2)
+          (fun e => hw1.1 e.symm)) with h | ⟨-, ⟨-, h⟩ | ⟨h, -⟩⟩
+        · exact h
+        · exact absurd h hw1.1
+        · exact absurd h hw2.1
+  · left
+    push Not at hK
+    obtain ⟨φ, hφ⟩ := fin_of_colOn (g.childMinimal.colOn_of_le G' hle hRne hdeg' hK)
+    exact ⟨φ, fun u hu v hv huv => hφ u hu v hv (hle u v huv),
+      hφ y hy y' hy' ((hadj y y').mpr (Or.inr ⟨hyy, Or.inl ⟨rfl, rfl⟩⟩))⟩
+
+omit [Fintype V] [DecidableRel G.Adj] in
+/-- Three different 7-cliques inside a set of at most eight vertices: the set is an 8-clique. -/
+theorem three_in_eight {A₁ A₂ A₃ D : Finset V} (h₁ : G.IsNClique 7 A₁) (h₂ : G.IsNClique 7 A₂)
+    (h₃ : G.IsNClique 7 A₃) (s₁ : A₁ ⊆ D) (s₂ : A₂ ⊆ D) (s₃ : A₃ ⊆ D) (hD : D.card ≤ 8)
+    (n₁₂ : A₁ ≠ A₂) (n₁₃ : A₁ ≠ A₃) (n₂₃ : A₂ ≠ A₃) : G.IsNClique 8 (A₁ ∪ A₂) := by
+  have miss : ∀ {A B : Finset V}, A ⊆ D → B ⊆ D → A.card = 7 → B.card = 7 →
+      ∀ a ∈ D, a ∉ A → a ∉ B → A = B := by
+    intro A B sA sB cA cB a ha haA haB
+    have hA : A ⊆ D.erase a := fun s hs => mem_erase.mpr ⟨fun e => haA (e ▸ hs), sA hs⟩
+    have hB : B ⊆ D.erase a := fun s hs => mem_erase.mpr ⟨fun e => haB (e ▸ hs), sB hs⟩
+    have hc := card_erase_of_mem ha
+    have eA := eq_of_subset_of_card_le hA (by omega)
+    have eB := eq_of_subset_of_card_le hB (by omega)
+    rw [eA, eB]
+  have hadj : ∀ a ∈ D, ∀ b ∈ D, a ≠ b → G.Adj a b := by
+    intro a ha b hb hab
+    by_contra hna
+    have k₁ : a ∉ A₁ ∨ b ∉ A₁ := by
+      by_contra h
+      push Not at h
+      exact hna (h₁.1 (mem_coe.mpr h.1) (mem_coe.mpr h.2) hab)
+    have k₂ : a ∉ A₂ ∨ b ∉ A₂ := by
+      by_contra h
+      push Not at h
+      exact hna (h₂.1 (mem_coe.mpr h.1) (mem_coe.mpr h.2) hab)
+    have k₃ : a ∉ A₃ ∨ b ∉ A₃ := by
+      by_contra h
+      push Not at h
+      exact hna (h₃.1 (mem_coe.mpr h.1) (mem_coe.mpr h.2) hab)
+    rcases k₁ with p | p <;> rcases k₂ with q | q <;> rcases k₃ with r | r
+    · exact n₁₂ (miss s₁ s₂ h₁.2 h₂.2 a ha p q)
+    · exact n₁₂ (miss s₁ s₂ h₁.2 h₂.2 a ha p q)
+    · exact n₁₃ (miss s₁ s₃ h₁.2 h₃.2 a ha p r)
+    · exact n₂₃ (miss s₂ s₃ h₂.2 h₃.2 b hb q r)
+    · exact n₂₃ (miss s₂ s₃ h₂.2 h₃.2 a ha q r)
+    · exact n₁₃ (miss s₁ s₃ h₁.2 h₃.2 b hb p r)
+    · exact n₁₂ (miss s₁ s₂ h₁.2 h₂.2 b hb p q)
+    · exact n₁₂ (miss s₁ s₂ h₁.2 h₂.2 b hb p q)
+  have hsub : A₁ ∪ A₂ ⊆ D := union_subset s₁ s₂
+  have hcard : (A₁ ∪ A₂).card = 8 := by
+    have h1 := card_le_card hsub
+    have c₁ := h₁.2
+    have c₂ := h₂.2
+    have h2 : 7 < (A₁ ∪ A₂).card := by
+      by_contra hle
+      have e : A₁ = A₁ ∪ A₂ := eq_of_subset_of_card_le subset_union_left (by omega)
+      have hA₂ : A₂ ⊆ A₁ := by
+        rw [e]
+        exact subset_union_right
+      exact n₁₂ (eq_of_subset_of_card_le hA₂ (by omega)).symm
+    omega
+  exact ⟨fun a ha b hb hab => hadj a (hsub (mem_coe.mp ha)) b (hsub (mem_coe.mp hb)) hab, hcard⟩
+
+/-- **No two vertices over a 7-clique.**  In a minimum-order counterexample there are no two distinct
+vertices each adjacent to every vertex of the same 7-clique. -/
+theorem no_two_over_seven (g : Minimum G) {W : Finset V} (hW : G.IsNClique 7 W) {x₁ x₂ : V}
+    (h12 : x₁ ≠ x₂) (a1 : ∀ w ∈ W, G.Adj x₁ w) (a2 : ∀ w ∈ W, G.Adj x₂ w) : False := by
+  have hF : ∀ v, v ∉ insert x₁ (insert x₂ W) ↔ v ≠ x₁ ∧ v ≠ x₂ ∧ v ∉ W := by
+    intro v
+    simp only [mem_insert, not_or]
+  have hRmem : ∀ v, v ∈ univ \ insert x₁ (insert x₂ W) ↔ v ∉ insert x₁ (insert x₂ W) := by
+    intro v
+    simp only [mem_sdiff, mem_univ, true_and]
+  have hRne : univ \ insert x₁ (insert x₂ W) ≠ univ := by
+    intro h
+    have h' : x₁ ∈ univ \ insert x₁ (insert x₂ W) := by rw [h]; exact mem_univ _
+    exact (hRmem x₁).mp h' (mem_insert_self _ _)
+  have hWF : ∀ v ∈ W, v ∉ univ \ insert x₁ (insert x₂ W) := fun v hv h =>
+    (hRmem v).mp h (mem_insert_of_mem (mem_insert_of_mem hv))
+  obtain ⟨w₀, hw₀⟩ : W.Nonempty := by
+    rw [← card_pos, hW.2]
+    norm_num
+  haveI : Nonempty V := ⟨w₀⟩
+  -- every vertex of `W` has exactly one neighbour off `F`
+  have hoff : ∀ w ∈ W, ∃ z, z ∉ insert x₁ (insert x₂ W) ∧ G.Adj w z ∧
+      ∀ u, u ∉ insert x₁ (insert x₂ W) → G.Adj w u → u = z := by
+    intro w hw
+    by_contra hcon
+    push Not at hcon
+    have hnone : ∀ u, u ∉ insert x₁ (insert x₂ W) → ¬ G.Adj w u := by
+      intro u hu hwu
+      obtain ⟨u', hu', hwu', hne⟩ := hcon u hu hwu
+      have hsub : ({u, u'} : Finset V) ⊆ G.neighborFinset w \ insert x₁ (insert x₂ W) := by
+        intro s hs
+        rcases mem_insert.mp hs with h | h
+        · rw [h]
+          exact mem_sdiff.mpr ⟨by rw [SimpleGraph.mem_neighborFinset]; exact hwu, hu⟩
+        · rw [mem_singleton.mp h]
+          exact mem_sdiff.mpr ⟨by rw [SimpleGraph.mem_neighborFinset]; exact hwu', hu'⟩
+      have h1 := card_le_card hsub
+      have h2 := card_off_le_one g.degree_le hW h12 a1 a2 hw
+      have h3 : ({u, u'} : Finset V).card = 2 := card_pair (fun e => hne e.symm)
+      omega
+    obtain ⟨φ, hφ⟩ := fin_of_colOn (g.childMinimal.colOn hRne)
+    exact extend_over g hW h12 a1 a2 φ
+      (fun u v hu hv huv => hφ u ((hRmem u).mpr hu) v ((hRmem v).mpr hv) huv) hw hw
+      (fun u v hu _ hwu _ => (hnone u hu hwu).elim)
+  choose! z hzF hwz hzu using hoff
+  -- two vertices of `W` with different outside neighbours: a 7-clique joined to both neighbours
+  have hP : ∀ w ∈ W, ∀ w' ∈ W, z w ≠ z w' → ∃ W' : Finset V,
+      W' ⊆ univ \ insert x₁ (insert x₂ W) ∧ G.IsNClique 7 W' ∧
+        ∀ v ∈ W', G.Adj (z w) v ∧ G.Adj (z w') v := by
+    intro w hw w' hw' hne
+    rcases add_edge g hne ((hRmem _).mpr (hzF w hw)) ((hRmem _).mpr (hzF w' hw'))
+      (hWF w hw) (hWF w' hw') (hwz w hw).symm (hwz w' hw').symm with ⟨φ, hφ, hd⟩ | h
+    · exfalso
+      exact extend_over g hW h12 a1 a2 φ
+        (fun u v hu hv huv => hφ u ((hRmem u).mpr hu) v ((hRmem v).mpr hv) huv) hw hw'
+        (fun u v hu hv hwu hwv => by
+          rw [hzu w hw u hu hwu, hzu w' hw' v hv hwv]
+          exact hd)
+    · exact h
+  -- a vertex joined to a 7-clique off `F` has at most two neighbours in `W`
+  have hm : ∀ (p : V) (W' : Finset V), W' ⊆ univ \ insert x₁ (insert x₂ W) → G.IsNClique 7 W' →
+      (∀ v ∈ W', G.Adj p v) → (W.filter fun w => G.Adj p w).card ≤ 2 := by
+    intro p W' hW'R hW' hpW'
+    have hsub : W' ∪ (W.filter fun w => G.Adj p w) ⊆ G.neighborFinset p := by
+      intro s hs
+      rw [SimpleGraph.mem_neighborFinset]
+      rcases mem_union.mp hs with h | h
+      · exact hpW' s h
+      · exact (mem_filter.mp h).2
+    have hdisj : Disjoint W' (W.filter fun w => G.Adj p w) := by
+      rw [disjoint_left]
+      intro s hs hs'
+      exact hWF s (mem_filter.mp hs').1 (hW'R hs)
+    have h1 := card_le_card hsub
+    rw [card_union_of_disjoint hdisj, hW'.2, SimpleGraph.card_neighborFinset_eq_degree] at h1
+    have h2 := g.degree_le p
+    omega
+  -- a second outside neighbour
+  obtain ⟨wa, hwa, hna⟩ : ∃ w ∈ W, z w ≠ z w₀ := by
+    by_contra hcon
+    push Not at hcon
+    have hyF := (hF _).mp (hzF w₀ hw₀)
+    exact no_three_over_seven g hW h12 (fun e => hyF.1 e.symm) (fun e => hyF.2.1 e.symm) a1 a2
+      (fun w hw => by
+        have h := (hwz w hw).symm
+        rw [hcon w hw] at h
+        exact h)
+  obtain ⟨W₁, hW₁R, hW₁, hW₁j⟩ := hP w₀ hw₀ wa hwa hna.symm
+  have m0 := hm (z w₀) W₁ hW₁R hW₁ (fun v hv => (hW₁j v hv).1)
+  have ma := hm (z wa) W₁ hW₁R hW₁ (fun v hv => (hW₁j v hv).2)
+  -- a third
+  obtain ⟨wb, hwb, hb0, hba⟩ : ∃ w ∈ W, ¬ G.Adj (z w₀) w ∧ ¬ G.Adj (z wa) w := by
+    by_contra hcon
+    push Not at hcon
+    have hsub : W ⊆ (W.filter fun w => G.Adj (z w₀) w) ∪ (W.filter fun w => G.Adj (z wa) w) := by
+      intro w hw
+      by_cases h : G.Adj (z w₀) w
+      · exact mem_union_left _ (mem_filter.mpr ⟨hw, h⟩)
+      · exact mem_union_right _ (mem_filter.mpr ⟨hw, hcon w hw h⟩)
+    have h1 := card_le_card hsub
+    have h2 := card_union_le (W.filter fun w => G.Adj (z w₀) w) (W.filter fun w => G.Adj (z wa) w)
+    have h3 := hW.2
+    omega
+  have hnb0 : z wb ≠ z w₀ := fun e => hb0 (by rw [← e]; exact (hwz wb hwb).symm)
+  have hnba : z wb ≠ z wa := fun e => hba (by rw [← e]; exact (hwz wb hwb).symm)
+  obtain ⟨W₂, hW₂R, hW₂, hW₂j⟩ := hP w₀ hw₀ wb hwb hnb0.symm
+  have mb := hm (z wb) W₂ hW₂R hW₂ (fun v hv => (hW₂j v hv).2)
+  -- a fourth
+  obtain ⟨wc, hwc, hc0, hca, hcb⟩ :
+      ∃ w ∈ W, ¬ G.Adj (z w₀) w ∧ ¬ G.Adj (z wa) w ∧ ¬ G.Adj (z wb) w := by
+    by_contra hcon
+    push Not at hcon
+    have hsub : W ⊆ (W.filter fun w => G.Adj (z w₀) w) ∪
+        ((W.filter fun w => G.Adj (z wa) w) ∪ (W.filter fun w => G.Adj (z wb) w)) := by
+      intro w hw
+      by_cases h : G.Adj (z w₀) w
+      · exact mem_union_left _ (mem_filter.mpr ⟨hw, h⟩)
+      · by_cases h' : G.Adj (z wa) w
+        · exact mem_union_right _ (mem_union_left _ (mem_filter.mpr ⟨hw, h'⟩))
+        · exact mem_union_right _ (mem_union_right _ (mem_filter.mpr ⟨hw, hcon w hw h h'⟩))
+    have h1 := card_le_card hsub
+    have h2 := card_union_le (W.filter fun w => G.Adj (z w₀) w)
+      ((W.filter fun w => G.Adj (z wa) w) ∪ (W.filter fun w => G.Adj (z wb) w))
+    have h3 := card_union_le (W.filter fun w => G.Adj (z wa) w) (W.filter fun w => G.Adj (z wb) w)
+    have h4 := hW.2
+    omega
+  have hnc0 : z wc ≠ z w₀ := fun e => hc0 (by rw [← e]; exact (hwz wc hwc).symm)
+  have hnca : z wc ≠ z wa := fun e => hca (by rw [← e]; exact (hwz wc hwc).symm)
+  have hncb : z wc ≠ z wb := fun e => hcb (by rw [← e]; exact (hwz wc hwc).symm)
+  obtain ⟨W₃, hW₃R, hW₃, hW₃j⟩ := hP w₀ hw₀ wc hwc hnc0.symm
+  -- the three 7-cliques are different
+  have n12 : W₁ ≠ W₂ := fun e =>
+    no_three_over_seven g hW₁ hna.symm hnb0.symm hnba.symm (fun v hv => (hW₁j v hv).1)
+      (fun v hv => (hW₁j v hv).2) (fun v hv => (hW₂j v (e ▸ hv)).2)
+  have n13 : W₁ ≠ W₃ := fun e =>
+    no_three_over_seven g hW₁ hna.symm hnc0.symm hnca.symm (fun v hv => (hW₁j v hv).1)
+      (fun v hv => (hW₁j v hv).2) (fun v hv => (hW₃j v (e ▸ hv)).2)
+  have n23 : W₂ ≠ W₃ := fun e =>
+    no_three_over_seven g hW₂ hnb0.symm hnc0.symm hncb.symm (fun v hv => (hW₂j v hv).1)
+      (fun v hv => (hW₂j v hv).2) (fun v hv => (hW₃j v (e ▸ hv)).2)
+  -- all three lie among the at most eight neighbours of `z w₀` outside `W`
+  have hD : (G.neighborFinset (z w₀) \ W).card ≤ 8 := by
+    have hsub : insert w₀ (G.neighborFinset (z w₀) \ W) ⊆ G.neighborFinset (z w₀) := by
+      intro s hs
+      rcases mem_insert.mp hs with h | h
+      · rw [h, SimpleGraph.mem_neighborFinset]
+        exact (hwz w₀ hw₀).symm
+      · exact (mem_sdiff.mp h).1
+    have h1 := card_le_card hsub
+    rw [card_insert_of_notMem (fun h => (mem_sdiff.mp h).2 hw₀),
+      SimpleGraph.card_neighborFinset_eq_degree] at h1
+    have h2 := g.degree_le (z w₀)
+    omega
+  have inD : ∀ W' : Finset V, W' ⊆ univ \ insert x₁ (insert x₂ W) →
+      (∀ v ∈ W', G.Adj (z w₀) v) → W' ⊆ G.neighborFinset (z w₀) \ W := by
+    intro W' hR hj v hv
+    exact mem_sdiff.mpr ⟨by rw [SimpleGraph.mem_neighborFinset]; exact hj v hv,
+      fun h => hWF v h (hR hv)⟩
+  have h8 := three_in_eight hW₁ hW₂ hW₃ (inD W₁ hW₁R fun v hv => (hW₁j v hv).1)
+    (inD W₂ hW₂R fun v hv => (hW₂j v hv).1) (inD W₃ hW₃R fun v hv => (hW₃j v hv).1) hD n12 n13 n23
+  exact g.cliqueFree _ (h8.insert (fun b hb => by
+    rcases mem_union.mp hb with h | h
+    · exact (hW₁j b h).1
+    · exact (hW₂j b h).1))
+
+/-- **Two low vertices of an 8-clique share their outside neighbour.** -/
+theorem two_low_same (g : Minimum G) {Q : Finset V} (hQ : G.IsNClique 8 Q) {q₁ q₂ x₁ x₂ : V}
+    (h₁ : q₁ ∈ Q) (h₂ : q₂ ∈ Q)
+    (o₁ : (univ.filter fun x => x ∉ Q ∧ G.Adj q₁ x) = {x₁})
+    (o₂ : (univ.filter fun x => x ∉ Q ∧ G.Adj q₂ x) = {x₂}) : x₁ = x₂ := by
+  by_contra hx
+  obtain ⟨-, W, hW, -, hj⟩ := two_low g hQ h₁ h₂ o₁ o₂ hx
+  exact no_two_over_seven g hW hx (fun w hw => (hj w hw).1) (fun w hw => (hj w hw).2)
+
+/-- **No vertex outside an 8-clique sees seven of its vertices.** -/
+theorem not_seven_of_eight (g : Minimum G) {Q : Finset V} (hQ : G.IsNClique 8 Q) {q x : V}
+    (hq : q ∈ Q) (hx : x ∉ Q) (hj : ∀ w ∈ Q.erase q, G.Adj x w) : False := by
+  have hW : G.IsNClique 7 (Q.erase q) := by
+    refine ⟨fun a ha b hb hab => hQ.1 (mem_coe.mpr (mem_erase.mp (mem_coe.mp ha)).2)
+      (mem_coe.mpr (mem_erase.mp (mem_coe.mp hb)).2) hab, ?_⟩
+    have e1 := card_erase_of_mem hq
+    have e2 := hQ.2
+    omega
+  exact no_two_over_seven g hW (fun e => hx (e ▸ hq))
+    (fun w hw => hQ.1 (mem_coe.mpr hq) (mem_coe.mpr (mem_erase.mp hw).2)
+      (fun e => (mem_erase.mp hw).1 e.symm)) hj
+
 end BK9.Reverse.Eight

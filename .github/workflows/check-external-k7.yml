@@ -86,6 +86,10 @@ jobs:
           #print axioms BK9.Reverse.Eight.out_card_le
           #print axioms BK9.Reverse.Eight.no_three_over_seven
           #print axioms BK9.Reverse.Eight.two_low
+          #print axioms BK9.Reverse.Eight.add_edge
+          #print axioms BK9.Reverse.Eight.no_two_over_seven
+          #print axioms BK9.Reverse.Eight.two_low_same
+          #print axioms BK9.Reverse.Eight.not_seven_of_eight
           LEAN
           set -o pipefail
           lake build Seven.Eight 2>&1 | tail -80
