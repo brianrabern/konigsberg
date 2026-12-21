@@ -91,6 +91,9 @@ jobs:
           #print axioms BK9.Reverse.Eight.two_low_same
           #print axioms BK9.Reverse.Eight.not_seven_of_eight
           #print axioms BK9.Reverse.Eight.le_three_of_eight
+          #print axioms BK9.Reverse.Eight.eight_cliques_inter
+          #print axioms BK9.Reverse.Eight.two_pairs
+          #print axioms BK9.Reverse.Eight.nine_two
           LEAN
           set -o pipefail
           lake build Seven.Eight 2>&1 | tail -80
