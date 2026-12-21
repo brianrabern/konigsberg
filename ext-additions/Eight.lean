@@ -1005,4 +1005,444 @@ theorem not_seven_of_eight (g : Minimum G) {Q : Finset V} (hQ : G.IsNClique 8 Q)
     (fun w hw => hQ.1 (mem_coe.mpr hq) (mem_coe.mpr (mem_erase.mp hw).2)
       (fun e => (mem_erase.mp hw).1 e.symm)) hj
 
+/-! ### A vertex outside an 8-clique sees at most three of its vertices
+
+Towards Corollary 2.11 of Cranston and Rabern (which gives "at most one"). -/
+
+/-- Neighbours of a vertex of an 8-clique outside the clique: at most two. -/
+theorem card_nbrs_off_eight (hdeg : ∀ v, G.degree v ≤ 9) {Q : Finset V} (hQ : G.IsNClique 8 Q)
+    {q : V} (hq : q ∈ Q) : (G.neighborFinset q \ Q).card ≤ 2 := by
+  have hsub : Q.erase q ⊆ G.neighborFinset q := by
+    intro w hw
+    rw [SimpleGraph.mem_neighborFinset]
+    exact hQ.1 (mem_coe.mpr hq) (mem_coe.mpr (mem_erase.mp hw).2)
+      (fun e => (mem_erase.mp hw).1 e.symm)
+  have hsub2 : G.neighborFinset q \ Q ⊆ G.neighborFinset q \ Q.erase q := by
+    intro w hw
+    exact mem_sdiff.mpr ⟨(mem_sdiff.mp hw).1, fun h => (mem_sdiff.mp hw).2 (mem_erase.mp h).2⟩
+  have h1 := card_sdiff_add_card_eq_card hsub
+  have h2 := card_le_card hsub2
+  have h3 := card_erase_of_mem hq
+  have h4 := hQ.2
+  have h5 := hdeg q
+  rw [← SimpleGraph.card_neighborFinset_eq_degree] at h5
+  omega
+
+/-- A 7-subset of an 8-set that misses `v` contains every other element. -/
+theorem mem_of_seven {Q S : Finset V} (hQ : Q.card = 8) (hS : S ⊆ Q) (h7 : S.card = 7) {v w : V}
+    (hv : v ∈ Q) (hvS : v ∉ S) (hw : w ∈ Q) (hne : w ≠ v) : w ∈ S := by
+  by_contra hwS
+  have hsub : S ⊆ (Q.erase v).erase w := fun s hs =>
+    mem_erase.mpr ⟨fun e => hwS (e ▸ hs), mem_erase.mpr ⟨fun e => hvS (e ▸ hs), hS hs⟩⟩
+  have h1 := card_le_card hsub
+  have h2 := card_erase_of_mem (mem_erase.mpr ⟨hne, hw⟩ : w ∈ Q.erase v)
+  have h3 := card_erase_of_mem hv
+  omega
+
+/-- A colour missing from the images of two sets with at most seven elements together. -/
+theorem exists_colour (φ : V → Fin 8) (P₁ P₂ : Finset V) (h : P₁.card + P₂.card ≤ 7) :
+    ∃ s : Fin 8, (∀ v ∈ P₁, φ v ≠ s) ∧ ∀ v ∈ P₂, φ v ≠ s := by
+  by_contra hcon
+  push Not at hcon
+  have hall : (univ : Finset (Fin 8)) ⊆ (P₁ ∪ P₂).image φ := by
+    intro s _
+    by_contra hs
+    obtain ⟨v, hv, e⟩ := hcon s (fun v hv e => hs (by
+      rw [← e]
+      exact mem_image_of_mem φ (mem_union_left _ hv)))
+    exact hs (by
+      rw [← e]
+      exact mem_image_of_mem φ (mem_union_right _ hv))
+  have h1 := card_le_card hall
+  have h2 := card_image_le (s := P₁ ∪ P₂) (f := φ)
+  have h3 := card_union_le P₁ P₂
+  rw [card_univ, Fintype.card_fin] at h1
+  omega
+
+/-- Extend a colouring of the rest to `x` with a colour not used on its neighbours there. -/
+theorem psi_of (x : V) {Q : Finset V} (φ : V → Fin 8) (s : Fin 8)
+    (hφ : ∀ u v, u ∉ insert x Q → v ∉ insert x Q → G.Adj u v → φ u ≠ φ v)
+    (hs : ∀ v, v ∉ insert x Q → G.Adj x v → φ v ≠ s) :
+    ∃ ψ : V → Fin 8, ψ x = s ∧ (∀ v, v ≠ x → ψ v = φ v) ∧
+      ∀ u v, u ∉ Q → v ∉ Q → G.Adj u v → ψ u ≠ ψ v := by
+  have hF : ∀ w, w ∉ Q → w ≠ x → w ∉ insert x Q := fun w hw hwx h => by
+    rcases mem_insert.mp h with h | h
+    · exact hwx h
+    · exact hw h
+  refine ⟨fun v => if v = x then s else φ v, if_pos rfl, fun v hv => if_neg hv, ?_⟩
+  intro u v hu hv huv
+  show (if u = x then s else φ u) ≠ (if v = x then s else φ v)
+  by_cases hux : u = x
+  · by_cases hvx : v = x
+    · rw [hux, hvx] at huv
+      exact (G.ne_of_adj huv rfl).elim
+    · rw [if_pos hux, if_neg hvx]
+      rw [hux] at huv
+      exact fun e => hs v (hF v hv hvx) huv e.symm
+  · by_cases hvx : v = x
+    · rw [if_neg hux, if_pos hvx]
+      rw [hvx] at huv
+      exact hs u (hF u hu hux) huv.symm
+    · rw [if_neg hux, if_neg hvx]
+      exact hφ u v (hF u hu hux) (hF v hv hvx) huv
+
+/-- **Extension at an 8-clique and a vertex `x`, first form.**  Two neighbours `a₁`, `a₂` of `x` in `Q`
+never see the same colour off `Q + x`, and `x` has at most five neighbours there: impossible. -/
+theorem ext_sep (g : Minimum G) {Q : Finset V} (hQ : G.IsNClique 8 Q) {x a₁ a₂ b₀ : V}
+    (hx : x ∉ Q) (ha₁ : a₁ ∈ Q) (ha₂ : a₂ ∈ Q) (hb₀ : b₀ ∈ Q) (h12 : a₁ ≠ a₂)
+    (hxa₁ : G.Adj x a₁) (hxa₂ : G.Adj x a₂) (hxb : ¬ G.Adj x b₀)
+    (hX : (G.neighborFinset x \ insert x Q).card ≤ 5) (φ : V → Fin 8)
+    (hφ : ∀ u v, u ∉ insert x Q → v ∉ insert x Q → G.Adj u v → φ u ≠ φ v)
+    (hsep : ∀ u v, u ∉ insert x Q → v ∉ insert x Q → G.Adj a₁ u → G.Adj a₂ v → φ u ≠ φ v) :
+    False := by
+  have hF : ∀ w, w ∉ Q → w ≠ x → w ∉ insert x Q := fun w hw hwx h => by
+    rcases mem_insert.mp h with h | h
+    · exact hwx h
+    · exact hw h
+  have hb2 := card_nbrs_off_eight g.degree_le hQ hb₀
+  obtain ⟨s, hs1, hs2⟩ := exists_colour φ (G.neighborFinset x \ insert x Q)
+    (G.neighborFinset b₀ \ Q) (by omega)
+  obtain ⟨ψ, hψx, hψo, hψ⟩ := psi_of x φ s hφ (fun v hv hxv => hs1 v (mem_sdiff.mpr
+    ⟨by rw [SimpleGraph.mem_neighborFinset]; exact hxv, hv⟩))
+  have hsa : ∀ a, G.Adj x a → s ∈ Attach.seen G Q ψ a := fun a hxa =>
+    Attach.mem_seen.mpr ⟨x, hx, hxa.symm, hψx⟩
+  have hsb : s ∉ Attach.seen G Q ψ b₀ := by
+    intro h
+    obtain ⟨w, hwQ, hbw, hw⟩ := Attach.mem_seen.mp h
+    have hwx : w ≠ x := fun e => hxb (by rw [← e]; exact hbw.symm)
+    rw [hψo w hwx] at hw
+    exact hs2 w (mem_sdiff.mpr ⟨by rw [SimpleGraph.mem_neighborFinset]; exact hbw, hwQ⟩) hw
+  have hboth : ∀ c, c ∈ Attach.seen G Q ψ a₁ → c ∈ Attach.seen G Q ψ a₂ → c = s := by
+    intro c h1 h2
+    obtain ⟨u, huQ, hau, hu⟩ := Attach.mem_seen.mp h1
+    obtain ⟨v, hvQ, hav, hv⟩ := Attach.mem_seen.mp h2
+    by_cases hux : u = x
+    · rw [← hu, hux, hψx]
+    · by_cases hvx : v = x
+      · rw [← hv, hvx, hψx]
+      · exfalso
+        rw [hψo u hux] at hu
+        rw [hψo v hvx] at hv
+        exact hsep u v (hF u huQ hux) (hF v hvQ hvx) hau hav (hu.trans hv.symm)
+  have hba₁ : b₀ ≠ a₁ := fun e => hxb (by rw [e]; exact hxa₁)
+  have hba₂ : b₀ ≠ a₂ := fun e => hxb (by rw [e]; exact hxa₂)
+  rcases Attach.k8_alternative Q hQ.2 (fun q hq => out_card_le g.degree_le hQ hq) ψ hψ
+    g.not_colorable with ⟨c, hc⟩ | ⟨S, hS, hS7, C, hC, hSC⟩
+  · have e := hboth c (hc a₁ ha₁) (hc a₂ ha₂)
+    have h := hc b₀ hb₀
+    rw [e] at h
+    exact hsb h
+  · by_cases h1 : a₁ ∈ S
+    · by_cases h2 : a₂ ∈ S
+      · have hsub : C ⊆ {s} := by
+          intro c hcC
+          rw [mem_singleton]
+          refine hboth c ?_ ?_
+          · rw [hSC a₁ h1]
+            exact hcC
+          · rw [hSC a₂ h2]
+            exact hcC
+        have h3 := card_le_card hsub
+        rw [card_singleton] at h3
+        omega
+      · have hbS := mem_of_seven hQ.2 hS hS7 ha₂ h2 hb₀ hba₂
+        have h3 := hsa a₁ hxa₁
+        rw [hSC a₁ h1, ← hSC b₀ hbS] at h3
+        exact hsb h3
+    · have hbS := mem_of_seven hQ.2 hS hS7 ha₁ h1 hb₀ hba₁
+      have haS := mem_of_seven hQ.2 hS hS7 ha₁ h1 ha₂ h12.symm
+      have h3 := hsa a₂ hxa₂
+      rw [hSC a₂ haS, ← hSC b₀ hbS] at h3
+      exact hsb h3
+
+/-- **Extension at an 8-clique and a vertex `x`, second form.**  A second vertex `o` is adjacent to two
+neighbours `a`, `a'` of `x` in `Q`; `a` has no further neighbour; `b₁` in `Q` sees neither `x` nor `o`
+and no neighbour of `b₁` off `Q + x` has the colour of `o`: impossible. -/
+theorem ext_twin (g : Minimum G) {Q : Finset V} (hQ : G.IsNClique 8 Q) {x o a a' b₀ b₁ : V}
+    (hx : x ∉ Q) (ho : o ∉ Q) (hox : o ≠ x) (ha : a ∈ Q) (ha' : a' ∈ Q) (haa : a ≠ a')
+    (hb₀ : b₀ ∈ Q) (hb₁ : b₁ ∈ Q) (hbb : b₀ ≠ b₁)
+    (hxa : G.Adj x a) (hxa' : G.Adj x a') (hoa : G.Adj o a) (hoa' : G.Adj o a')
+    (hxb₀ : ¬ G.Adj x b₀) (hxb₁ : ¬ G.Adj x b₁)
+    (honly : ∀ u, u ∉ Q → G.Adj a u → u = x ∨ u = o)
+    (hX : (G.neighborFinset x \ insert x Q).card ≤ 5) (φ : V → Fin 8)
+    (hφ : ∀ u v, u ∉ insert x Q → v ∉ insert x Q → G.Adj u v → φ u ≠ φ v)
+    (hsep : ∀ p, p ∉ insert x Q → G.Adj b₁ p → φ p ≠ φ o) : False := by
+  have hF : ∀ w, w ∉ Q → w ≠ x → w ∉ insert x Q := fun w hw hwx h => by
+    rcases mem_insert.mp h with h | h
+    · exact hwx h
+    · exact hw h
+  have hb2 := card_nbrs_off_eight g.degree_le hQ hb₀
+  obtain ⟨s, hs1, hs2⟩ := exists_colour φ (G.neighborFinset x \ insert x Q)
+    (G.neighborFinset b₀ \ Q) (by omega)
+  obtain ⟨ψ, hψx, hψo, hψ⟩ := psi_of x φ s hφ (fun v hv hxv => hs1 v (mem_sdiff.mpr
+    ⟨by rw [SimpleGraph.mem_neighborFinset]; exact hxv, hv⟩))
+  have hsa : ∀ q, G.Adj x q → s ∈ Attach.seen G Q ψ q := fun q hxq =>
+    Attach.mem_seen.mpr ⟨x, hx, hxq.symm, hψx⟩
+  have hta : ∀ q, G.Adj o q → φ o ∈ Attach.seen G Q ψ q := fun q hoq =>
+    Attach.mem_seen.mpr ⟨o, ho, hoq.symm, hψo o hox⟩
+  have hsb : s ∉ Attach.seen G Q ψ b₀ := by
+    intro h
+    obtain ⟨w, hwQ, hbw, hw⟩ := Attach.mem_seen.mp h
+    have hwx : w ≠ x := fun e => hxb₀ (by rw [← e]; exact hbw.symm)
+    rw [hψo w hwx] at hw
+    exact hs2 w (mem_sdiff.mpr ⟨by rw [SimpleGraph.mem_neighborFinset]; exact hbw, hwQ⟩) hw
+  have htb : φ o ∉ Attach.seen G Q ψ b₁ := by
+    intro h
+    obtain ⟨w, hwQ, hbw, hw⟩ := Attach.mem_seen.mp h
+    have hwx : w ≠ x := fun e => hxb₁ (by rw [← e]; exact hbw.symm)
+    rw [hψo w hwx] at hw
+    exact hsep w (hF w hwQ hwx) hbw hw
+  rcases Attach.k8_alternative Q hQ.2 (fun q hq => out_card_le g.degree_le hQ hq) ψ hψ
+    g.not_colorable with ⟨c, hc⟩ | ⟨S, hS, hS7, C, hC, hSC⟩
+  · obtain ⟨u, huQ, hau, hu⟩ := Attach.mem_seen.mp (hc a ha)
+    rcases honly u huQ hau with h | h
+    · have h0 := hc b₀ hb₀
+      rw [← hu, h, hψx] at h0
+      exact hsb h0
+    · have h1 := hc b₁ hb₁
+      rw [← hu, h, hψo o hox] at h1
+      exact htb h1
+  · have fin : ∀ p, p ∈ S → G.Adj x p → G.Adj o p → False := by
+      intro p hp hxp hop
+      by_cases hb : b₀ ∈ S
+      · have h3 := hsa p hxp
+        rw [hSC p hp, ← hSC b₀ hb] at h3
+        exact hsb h3
+      · have hb1 := mem_of_seven hQ.2 hS hS7 hb₀ hb hb₁ hbb.symm
+        have h3 := hta p hop
+        rw [hSC p hp, ← hSC b₁ hb1] at h3
+        exact htb h3
+    by_cases haS : a ∈ S
+    · exact fin a haS hxa hoa
+    · exact fin a' (mem_of_seven hQ.2 hS hS7 ha haS ha' haa.symm) hxa' hoa'
+
+/-- **A vertex outside an 8-clique sees at most three of its vertices** (minimum-order
+counterexample). -/
+theorem le_three_of_eight (g : Minimum G) {Q : Finset V} (hQ : G.IsNClique 8 Q) {x : V}
+    (hx : x ∉ Q) : (Q.filter fun q => G.Adj x q).card ≤ 3 := by
+  by_contra hcon
+  have h4 : 4 ≤ (Q.filter fun q => G.Adj x q).card := by omega
+  have hF : ∀ w, w ∉ Q → w ≠ x → w ∉ insert x Q := fun w hw hwx h => by
+    rcases mem_insert.mp h with h | h
+    · exact hwx h
+    · exact hw h
+  have hFi : ∀ w, w ∉ insert x Q → w ∉ Q ∧ w ≠ x := fun w h =>
+    ⟨fun h' => h (mem_insert_of_mem h'), fun e => h (by rw [e]; exact mem_insert_self _ _)⟩
+  -- two vertices of `Q` not adjacent to `x`
+  obtain ⟨b₀, hb₀, b₁, hb₁, hbb, hxb₀, hxb₁⟩ :
+      ∃ b₀ ∈ Q, ∃ b₁ ∈ Q, b₀ ≠ b₁ ∧ ¬ G.Adj x b₀ ∧ ¬ G.Adj x b₁ := by
+    by_contra hB
+    push Not at hB
+    by_cases hq : ∃ q ∈ Q, ¬ G.Adj x q
+    · obtain ⟨q, hqQ, hxq⟩ := hq
+      exact not_seven_of_eight g hQ hqQ hx (fun w hw =>
+        hB q hqQ w (mem_erase.mp hw).2 (fun e => (mem_erase.mp hw).1 e.symm) hxq)
+    · push Not at hq
+      exact g.cliqueFree _ (hQ.insert (fun b hb => hq b hb))
+  -- two neighbours of `x` in `Q`
+  obtain ⟨a₁, ha₁f, a₂, ha₂f, h12⟩ :=
+    one_lt_card.mp (by omega : 1 < (Q.filter fun q => G.Adj x q).card)
+  have ha₁ := (mem_filter.mp ha₁f).1
+  have hxa₁ := (mem_filter.mp ha₁f).2
+  have ha₂ := (mem_filter.mp ha₂f).1
+  have hxa₂ := (mem_filter.mp ha₂f).2
+  have hX : (G.neighborFinset x \ insert x Q).card ≤ 5 := by
+    have hsub : (Q.filter fun q => G.Adj x q) ∪ (G.neighborFinset x \ insert x Q) ⊆
+        G.neighborFinset x := by
+      intro w hw
+      rcases mem_union.mp hw with h | h
+      · rw [SimpleGraph.mem_neighborFinset]
+        exact (mem_filter.mp h).2
+      · exact (mem_sdiff.mp h).1
+    have hdisj : Disjoint (Q.filter fun q => G.Adj x q) (G.neighborFinset x \ insert x Q) := by
+      rw [disjoint_left]
+      intro w hw hw'
+      exact (mem_sdiff.mp hw').2 (mem_insert_of_mem (mem_filter.mp hw).1)
+    have h1 := card_le_card hsub
+    rw [card_union_of_disjoint hdisj, SimpleGraph.card_neighborFinset_eq_degree] at h1
+    have h2 := g.degree_le x
+    omega
+  -- a neighbour of `x` in `Q` has at most one neighbour off `Q + x`
+  have hoff : ∀ a ∈ Q, G.Adj x a → ∀ u v, u ∉ insert x Q → v ∉ insert x Q → G.Adj a u →
+      G.Adj a v → u = v := by
+    intro a ha hxa u v hu hv hau hav
+    by_contra hne
+    have hsub : insert u (insert v (insert x (Q.erase a))) ⊆ G.neighborFinset a := by
+      intro w hw
+      rw [SimpleGraph.mem_neighborFinset]
+      rcases mem_insert.mp hw with h | hw
+      · rw [h]
+        exact hau
+      rcases mem_insert.mp hw with h | hw
+      · rw [h]
+        exact hav
+      rcases mem_insert.mp hw with h | hw
+      · rw [h]
+        exact hxa.symm
+      · exact hQ.1 (mem_coe.mpr ha) (mem_coe.mpr (mem_erase.mp hw).2)
+          (fun e => (mem_erase.mp hw).1 e.symm)
+    have c1 : (insert x (Q.erase a)).card = (Q.erase a).card + 1 :=
+      card_insert_of_notMem (fun h => hx (mem_erase.mp h).2)
+    have c2 : (insert v (insert x (Q.erase a))).card = (insert x (Q.erase a)).card + 1 :=
+      card_insert_of_notMem (fun h => hv (by
+        rcases mem_insert.mp h with h | h
+        · rw [h]
+          exact mem_insert_self _ _
+        · exact mem_insert_of_mem (mem_erase.mp h).2))
+    have c3 : (insert u (insert v (insert x (Q.erase a)))).card =
+        (insert v (insert x (Q.erase a))).card + 1 :=
+      card_insert_of_notMem (fun h => by
+        rcases mem_insert.mp h with h | h
+        · exact hne h
+        · exact hu (by
+            rcases mem_insert.mp h with h | h
+            · rw [h]
+              exact mem_insert_self _ _
+            · exact mem_insert_of_mem (mem_erase.mp h).2))
+    have c4 := card_erase_of_mem ha
+    have c5 := hQ.2
+    have c6 := card_le_card hsub
+    rw [SimpleGraph.card_neighborFinset_eq_degree] at c6
+    have c7 := g.degree_le a
+    omega
+  have hRmem : ∀ v, v ∈ univ \ insert x Q ↔ v ∉ insert x Q := by
+    intro v
+    simp only [mem_sdiff, mem_univ, true_and]
+  have hRne : univ \ insert x Q ≠ univ := by
+    intro h
+    have h' : x ∈ univ \ insert x Q := by rw [h]; exact mem_univ _
+    exact (hRmem x).mp h' (mem_insert_self _ _)
+  have hQR : ∀ q ∈ Q, q ∉ univ \ insert x Q := fun q hq h =>
+    (hRmem q).mp h (mem_insert_of_mem hq)
+  -- first form: two neighbours of `x` that can be separated
+  by_cases hsepable : ∃ a ∈ Q, ∃ a' ∈ Q, a ≠ a' ∧ G.Adj x a ∧ G.Adj x a' ∧
+      ∃ φ : V → Fin 8, (∀ u v, u ∉ insert x Q → v ∉ insert x Q → G.Adj u v → φ u ≠ φ v) ∧
+        ∀ u v, u ∉ insert x Q → v ∉ insert x Q → G.Adj a u → G.Adj a' v → φ u ≠ φ v
+  · obtain ⟨a, ha, a', ha', hne, hxa, hxa', φ, hφ, hsep⟩ := hsepable
+    exact ext_sep g hQ hx ha ha' hb₀ hne hxa hxa' hxb₀ hX φ hφ hsep
+  -- otherwise every neighbour of `x` in `Q` has a neighbour off `Q + x`, the same for all
+  obtain ⟨φ₀, hφ₀⟩ := fin_of_colOn (g.childMinimal.colOn hRne)
+  have hφ₀' : ∀ u v, u ∉ insert x Q → v ∉ insert x Q → G.Adj u v → φ₀ u ≠ φ₀ v :=
+    fun u v hu hv huv => hφ₀ u ((hRmem u).mpr hu) v ((hRmem v).mpr hv) huv
+  have hhas : ∀ a ∈ Q, G.Adj x a → ∃ u, u ∉ insert x Q ∧ G.Adj a u := by
+    intro a ha hxa
+    by_contra hnone
+    push Not at hnone
+    obtain ⟨a', ha', hne, hxa'⟩ : ∃ a' ∈ Q, a ≠ a' ∧ G.Adj x a' := by
+      by_cases e : a = a₁
+      · exact ⟨a₂, ha₂, by rw [e]; exact h12, hxa₂⟩
+      · exact ⟨a₁, ha₁, e, hxa₁⟩
+    exact hsepable ⟨a, ha, a', ha', hne, hxa, hxa', φ₀, hφ₀',
+      fun u v hu _ hau _ => (hnone u hu hau).elim⟩
+  obtain ⟨o, hoF, ha₁o⟩ := hhas a₁ ha₁ hxa₁
+  have hall : ∀ a ∈ Q, G.Adj x a → ∀ u, u ∉ insert x Q → G.Adj a u → u = o := by
+    intro a ha hxa u hu hau
+    by_contra hne
+    have haa : a ≠ a₁ := fun e => hne (hoff a₁ ha₁ hxa₁ u o hu hoF (e ▸ hau) ha₁o)
+    rcases add_edge g hne ((hRmem u).mpr hu) ((hRmem o).mpr hoF) (hQR a ha) (hQR a₁ ha₁)
+      hau.symm ha₁o.symm with ⟨φ, hφ, hd⟩ | ⟨W', -, hW', hj⟩
+    · exact hsepable ⟨a, ha, a₁, ha₁, haa, hxa, hxa₁, φ,
+        fun u' v' hu' hv' huv => hφ u' ((hRmem u').mpr hu') v' ((hRmem v').mpr hv') huv,
+        fun u' v' hu' hv' hau' hav' => by
+          rw [hoff a ha hxa u' u hu' hu hau' hau, hoff a₁ ha₁ hxa₁ v' o hv' hoF hav' ha₁o]
+          exact hd⟩
+    · exact no_two_over_seven g hW' hne (fun w hw => (hj w hw).1) (fun w hw => (hj w hw).2)
+  have hoA : ∀ a ∈ Q, G.Adj x a → G.Adj o a := by
+    intro a ha hxa
+    obtain ⟨u, hu, hau⟩ := hhas a ha hxa
+    rw [hall a ha hxa u hu hau] at hau
+    exact hau.symm
+  obtain ⟨hoQ, hox⟩ := hFi o hoF
+  obtain ⟨b, hb, hxb, hob⟩ : ∃ b ∈ Q, ¬ G.Adj x b ∧ ¬ G.Adj o b := by
+    by_contra hno
+    push Not at hno
+    exact g.cliqueFree _ (hQ.insert (fun q hq => by
+      by_cases hxq : G.Adj x q
+      · exact hoA q hq hxq
+      · exact hno q hq hxq))
+  obtain ⟨b', hb', hbb', hxb'⟩ : ∃ b' ∈ Q, b' ≠ b ∧ ¬ G.Adj x b' := by
+    by_cases e : b₀ = b
+    · exact ⟨b₁, hb₁, fun e' => hbb (e.trans e'.symm), hxb₁⟩
+    · exact ⟨b₀, hb₀, e, hxb₀⟩
+  -- join `o` to the neighbours of `b` off `Q + x`
+  obtain ⟨G', hadj⟩ : ∃ G' : SimpleGraph V, ∀ u v, G'.Adj u v ↔ G.Adj u v ∨ (u ≠ v ∧
+      ((u = o ∧ (v ∉ insert x Q ∧ G.Adj b v)) ∨ (v = o ∧ (u ∉ insert x Q ∧ G.Adj b u)))) :=
+    ⟨G ⊔ SimpleGraph.fromRel (fun u v => u = o ∧ (v ∉ insert x Q ∧ G.Adj b v)),
+      fun u v => by simp only [SimpleGraph.sup_adj, SimpleGraph.fromRel_adj]⟩
+  haveI : DecidableRel G'.Adj := Classical.decRel _
+  have hle : ∀ u v, G.Adj u v → G'.Adj u v := fun u v h => (hadj u v).mpr (Or.inl h)
+  have ho7 : degIn G' (univ \ insert x Q) o ≤ 7 := by
+    have hsub : anchors G' (univ \ insert x Q) o ⊆
+        (G.neighborFinset o \ (Q.filter fun q => G.Adj x q)) ∪ (G.neighborFinset b \ Q) := by
+      intro u hu
+      obtain ⟨huR, hou⟩ := mem_anchors.mp hu
+      have huF := (hRmem u).mp huR
+      rcases (hadj o u).mp hou with h | ⟨-, ⟨-, -, h⟩ | ⟨-, -, h⟩⟩
+      · exact mem_union_left _ (mem_sdiff.mpr ⟨by rw [SimpleGraph.mem_neighborFinset]; exact h,
+          fun h' => (hFi u huF).1 (mem_filter.mp h').1⟩)
+      · exact mem_union_right _ (mem_sdiff.mpr
+          ⟨by rw [SimpleGraph.mem_neighborFinset]; exact h, (hFi u huF).1⟩)
+      · exact (hob h.symm).elim
+    have hsubA : (Q.filter fun q => G.Adj x q) ⊆ G.neighborFinset o := by
+      intro q hq
+      rw [SimpleGraph.mem_neighborFinset]
+      exact hoA q (mem_filter.mp hq).1 (mem_filter.mp hq).2
+    have h1 := card_le_card hsub
+    have h2 := card_union_le (G.neighborFinset o \ (Q.filter fun q => G.Adj x q))
+      (G.neighborFinset b \ Q)
+    have h3 := card_sdiff_add_card_eq_card hsubA
+    have h5 := g.degree_le o
+    rw [← SimpleGraph.card_neighborFinset_eq_degree] at h5
+    have h6 := card_nbrs_off_eight g.degree_le hQ hb
+    show (anchors G' (univ \ insert x Q) o).card ≤ 7
+    omega
+  have hdeg' : ∀ v ∈ univ \ insert x Q, degIn G' (univ \ insert x Q) v ≤ 9 := by
+    intro v hv
+    by_cases hvo : v = o
+    · rw [hvo]
+      omega
+    · by_cases hbv : G.Adj b v
+      · exact degIn_gain_one g.degree_le G' (z := o) hbv.symm (hQR b hb) (fun u hu => by
+          rcases (hadj v u).mp hu with h | ⟨-, ⟨h, -⟩ | ⟨h, -⟩⟩
+          · exact Or.inl h
+          · exact absurd h hvo
+          · exact Or.inr h)
+      · exact degIn_gain_none g.degree_le G' (fun u hu => by
+          rcases (hadj v u).mp hu with h | ⟨-, ⟨h, -⟩ | ⟨-, -, h⟩⟩
+          · exact h
+          · exact absurd h hvo
+          · exact absurd h hbv)
+  have hK' : ∀ K ⊆ univ \ insert x Q, ¬ G'.IsNClique 9 K := by
+    intro K hKR hK
+    by_cases hoK : o ∈ K
+    · have hsub : K.erase o ⊆ anchors G' (univ \ insert x Q) o := by
+        intro u hu
+        have hu' := mem_erase.mp hu
+        exact mem_anchors.mpr ⟨hKR hu'.2,
+          hK.1 (mem_coe.mpr hoK) (mem_coe.mpr hu'.2) (fun e => hu'.1 e.symm)⟩
+      have h1 := card_le_card hsub
+      have h2 := card_erase_of_mem hoK
+      have h3 := hK.2
+      have h7 : (anchors G' (univ \ insert x Q) o).card ≤ 7 := ho7
+      omega
+    · apply g.cliqueFree K
+      refine ⟨fun u hu v hv huv => ?_, hK.2⟩
+      rcases (hadj u v).mp (hK.1 hu hv huv) with h | ⟨-, ⟨h, -⟩ | ⟨h, -⟩⟩
+      · exact h
+      · exact absurd (h ▸ mem_coe.mp hu) hoK
+      · exact absurd (h ▸ mem_coe.mp hv) hoK
+  obtain ⟨φ, hφ⟩ := fin_of_colOn (g.childMinimal.colOn_of_le G' hle hRne hdeg' hK')
+  exact ext_twin g hQ hx hoQ hox ha₁ ha₂ h12 hb' hb hbb' hxa₁ hxa₂ (hoA a₁ ha₁ hxa₁)
+    (hoA a₂ ha₂ hxa₂) hxb' hxb
+    (fun u huQ hau => by
+      by_cases hux : u = x
+      · exact Or.inl hux
+      · exact Or.inr (hall a₁ ha₁ hxa₁ u (hF u huQ hux) hau))
+    hX φ
+    (fun u v hu hv huv => hφ u ((hRmem u).mpr hu) v ((hRmem v).mpr hv) (hle u v huv))
+    (fun p hp hbp => by
+      have hpo : p ≠ o := fun e => hob (by rw [← e]; exact hbp.symm)
+      exact fun e => hφ o ((hRmem o).mpr hoF) p ((hRmem p).mpr hp)
+        ((hadj o p).mpr (Or.inr ⟨fun e' => hpo e'.symm, Or.inl ⟨rfl, hp, hbp⟩⟩)) e.symm)
+
 end BK9.Reverse.Eight
