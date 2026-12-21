@@ -1,0 +1,71 @@
+name: check external K7 proof (minimum order)
+
+# Builds a third-party Lean proof at a fixed commit on a clean runner.
+# Read-only token, no secrets; the code is fetched by hash and never run anywhere else.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [check-cvlessis-k6]
+    paths:
+      - '.github/workflows/check-external-k7.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: fetch the proof at commit 6a0f0b3 (brianrabern/bkdb, branch k7-minimum)
+        run: |
+          git init -q ext
+          cd ext
+          git fetch -q --depth 1 https://github.com/brianrabern/bkdb 6a0f0b3c6b5dae5353c32441fbcb7e7a6ec3db81
+          git checkout -q FETCH_HEAD
+          git log -1 --format='%H %an %ad %s'
+          sha256sum proofs/k7-minimum/Seven.lean proofs/k7-minimum/Seven/*.lean proofs/k7-minimum/BK9.lean proofs/k7-minimum/BK9/*.lean proofs/k7-minimum/Audit.lean proofs/k7-minimum/lake-manifest.json
+          wc -l proofs/k7-minimum/Seven.lean proofs/k7-minimum/Seven/*.lean | tail -1
+      - name: scan the sources for ways around the kernel
+        working-directory: ext/proofs/k7-minimum
+        run: |
+          echo "lines that mention sorry, axiom, native_decide, unsafe, extern, eval, elab, IO (expected: none):"
+          grep -nE "\bsorry\b|\badmit\b|^\s*axiom\b|native_decide|ofReduceBool|\bunsafe\b|implemented_by|@\[extern|\bopaque\b|#eval|run_cmd|run_elab|run_meta|\binitialize\b|IO\.|Process|\belab\b" Seven.lean Seven/*.lean BK9.lean BK9/*.lean || echo "(none)"
+          echo "macros and syntax extensions:"
+          grep -nE "^\s*macro\b|macro_rules|^\s*syntax\b|notation" Seven.lean Seven/*.lean BK9.lean BK9/*.lean || echo "(none)"
+          echo "imports:"
+          grep -hE "^import" Seven.lean Seven/*.lean BK9.lean BK9/*.lean | sort | uniq -c
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: ext/proofs/k7-minimum
+      - name: their statement and axiom audit
+        working-directory: ext/proofs/k7-minimum
+        run: |
+          lake env lean Audit.lean | tee audit.out
+          echo "AUDIT lines: $(grep -c 'depends on axioms' audit.out)"
+          if grep -q sorryAx audit.out; then echo "AUDIT: sorryAx FOUND"; exit 1; fi
+          echo "AUDIT: no sorryAx"
+          echo "AUDIT axioms used anywhere: $(grep 'depends on axioms' audit.out | sed 's/.*axioms: //' | tr -d '[]' | tr ',' '\n' | sed 's/ //g' | sort -u | tr '\n' ' ')"
+      - name: our own statement check (Mathlib names only)
+        working-directory: ext/proofs/k7-minimum
+        run: |
+          cat > Ours.lean <<'LEAN'
+          import Seven
+          /-- Restated with Mathlib notions only: a counterexample to Borodin–Kostochka at degree nine with the
+          fewest vertices contains a 7-clique. -/
+          theorem ours_k7_minimum {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
+              (degree : ∀ v, G.degree v ≤ 9) (free : G.CliqueFree 9) (bad : ¬ G.Colorable 8)
+              (smaller : ∀ (W : Type) [Fintype W] [DecidableEq W] (H : SimpleGraph W)
+                [DecidableRel H.Adj], Fintype.card W < Fintype.card V →
+                (∀ w, H.degree w ≤ 9) → H.CliqueFree 9 → H.Colorable 8) :
+              ∃ Q : Finset V, G.IsNClique 7 Q :=
+            BK9.Reverse.seven_of_minimum_order degree free bad smaller
+          #print axioms ours_k7_minimum
+          #print axioms BK9.Reverse.seven_of_minimum_order_finite
+          #print axioms BK9.Reverse.remaining
+          #check @BK9.Reverse.seven_of_minimum_order_finite
+          LEAN
+          lake env lean Ours.lean | tee ours.out
+          if grep -q sorryAx ours.out; then echo "OURS: sorryAx FOUND"; exit 1; fi
+          grep -q "ours_k7_minimum' depends on axioms" ours.out && echo "OURS: statement check passed"
