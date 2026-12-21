@@ -500,9 +500,9 @@ theorem k7_or_seven_two (hΔ : ∀ v, G.degree v ≤ 9) (hno : ¬ G.Colorable 8)
     obtain ⟨h, A, R, ho⟩ := exists_opt (a := 6) (r := 2) hU rfl
     exact ⟨U, h, A, R, hU, ho, ho.six_two hU hΔ hK⟩
 
-/-- **Rabern's theorem at seven colours, as a hypothesis.**  L. Rabern, *Δ-critical graphs with
-small high vertex cliques* (J. Combin. Theory Ser. B 102 (2012)): a vertex-critical graph with
-`χ ≥ Δ` in which the vertices of degree at least `χ` span no clique on more than `(χ + 1)/2 - 2`
+/-- **Rabern's theorem at seven colours, as a hypothesis.**  L. Rabern, *Partitioning and coloring
+with degree constraints* (arXiv 1202.5855, abstract, case `p = 1`): a vertex-critical graph with
+`χ ≥ Δ ≥ 4` in which the vertices of degree at least `χ` span no clique on more than `(χ + 1)/2 - 2`
 vertices is complete (or `O₅`).  At `χ = 7` the bound is 2: a 7-critical set with all degrees at most
 seven and no three pairwise adjacent vertices of degree seven is a `K₇`.  It is not proved here. -/
 def RabernSeven (G : SimpleGraph V) [DecidableRel G.Adj] : Prop :=
