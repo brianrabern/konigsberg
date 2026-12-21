@@ -22,6 +22,10 @@ which is the split a proof of `K₇` needs.
 * `Opt.swap_le`, `Opt.six_two_exchange`: exchanging a vertex of `A` with a vertex of `R`; for a vertex `v`
   with seven neighbours in `A` and a neighbour `u` in `R`, either `A - v + u` is not 6-colourable or `u`
   has at least seven more neighbours in `A` than in `R`.
+* `exists_low_double_k4`: the first half of Rabern's theorem at seven colours, by the argument of
+  Kostochka, Rabern and Stiebitz: a 7-critical set with all degrees at most seven and no three pairwise
+  adjacent vertices of degree seven has an optimal state for the split `3 + 3` whose hole has degree six
+  and lies in a 4-clique on each side.  (The second half, that the two cliques are joined, is not here.)
 * `k7_or_exact_triangle`: with Rabern's theorem at seven colours as a hypothesis (`RabernSeven`, not proved
   here), `G` contains a `K₇` or every optimal `(6, 2)` state has three pairwise adjacent vertices of `A + h`
   with exactly seven neighbours in `A + h` each.
@@ -65,19 +69,19 @@ theorem Feas.left_union (hf : Feas G a r U h A R) : insert h A ∪ R = U := by
 theorem Feas.union_right (hf : Feas G a r U h A R) : A ∪ insert h R = U := by
   rw [union_insert, hf.2.1, insert_erase hf.1]
 
-theorem Feas.not_colOn_left (hU : Crit G 8 U) (har : a + r = 8) (hf : Feas G a r U h A R) :
+theorem Feas.not_colOn_left {n : ℕ} (hU : Crit G n U) (har : a + r = n) (hf : Feas G a r U h A R) :
     ¬ ColOn G (insert h A) a := fun hc => by
   have hc' := colOn_union_add hc hf.2.2.2.2
   rw [hf.left_union, har] at hc'
   exact hU.1 hc'
 
-theorem Feas.not_colOn_right (hU : Crit G 8 U) (har : a + r = 8) (hf : Feas G a r U h A R) :
+theorem Feas.not_colOn_right {n : ℕ} (hU : Crit G n U) (har : a + r = n) (hf : Feas G a r U h A R) :
     ¬ ColOn G (insert h R) r := fun hc => by
   have hc' := colOn_union_add hf.2.2.2.1 hc
   rw [hf.union_right, har] at hc'
   exact hU.1 hc'
 
-theorem Feas.le_left (hU : Crit G 8 U) (har : a + r = 8) (hf : Feas G a r U h A R) :
+theorem Feas.le_left {n : ℕ} (hU : Crit G n U) (har : a + r = n) (hf : Feas G a r U h A R) :
     a ≤ degIn G A h := by
   by_contra hlt
   refine hf.not_colOn_left hU har (colOn_of_degIn_lt (v := h) ?_ ?_)
@@ -86,7 +90,7 @@ theorem Feas.le_left (hU : Crit G 8 U) (har : a + r = 8) (hf : Feas G a r U h A 
   · rw [degIn_insert_self]
     exact not_le.mp hlt
 
-theorem Feas.le_right (hU : Crit G 8 U) (har : a + r = 8) (hf : Feas G a r U h A R) :
+theorem Feas.le_right {n : ℕ} (hU : Crit G n U) (har : a + r = n) (hf : Feas G a r U h A R) :
     r ≤ degIn G R h := by
   by_contra hlt
   refine hf.not_colOn_right hU har (colOn_of_degIn_lt (v := h) ?_ ?_)
@@ -123,7 +127,7 @@ theorem Opt.degIn_left_le (ho : Opt G a r U h A R) {v : V} (hv : v ∈ insert h 
 
 /-- **The first step for any split.**  At an optimal state the hole lies in a clique on `a + 1`
 vertices inside `A + h`, or it has at least `a + 1` neighbours in `A`. -/
-theorem Opt.hole_left (hU : Crit G 8 U) (har : a + r = 8) (ha : 3 ≤ a)
+theorem Opt.hole_left {n : ℕ} (hU : Crit G n U) (har : a + r = n) (ha : 3 ≤ a)
     (ho : Opt G a r U h A R) :
     (∃ Q ⊆ insert h A, h ∈ Q ∧ G.IsNClique (a + 1) Q) ∨ a + 1 ≤ degIn G A h := by
   have hle := ho.1.le_left hU har
@@ -140,7 +144,7 @@ theorem Opt.hole_left (hU : Crit G 8 U) (har : a + r = 8) (ha : 3 ≤ a)
 
 variable [Fintype V]
 
-theorem exists_opt (hU : Crit G 8 U) (har : a + r = 8) : ∃ h A R, Opt G a r U h A R := by
+theorem exists_opt {n : ℕ} (hU : Crit G n U) (har : a + r = n) : ∃ h A R, Opt G a r U h A R := by
   classical
   obtain ⟨h, hh⟩ := hU.nonempty
   have h8 : ColOn G (U.erase h) (a + r) := by rw [har]; exact hU.2 h hh
@@ -499,6 +503,161 @@ theorem k7_or_seven_two (hΔ : ∀ v, G.degree v ≤ 9) (hno : ¬ G.Colorable 8)
     obtain ⟨U, -, hU⟩ := exists_crit univ hno
     obtain ⟨h, A, R, ho⟩ := exists_opt (a := 6) (r := 2) hU rfl
     exact ⟨U, h, A, R, hU, ho, ho.six_two hU hΔ hK⟩
+
+/-! ### Towards Rabern's theorem at seven colours: the first half
+
+The argument of Kostochka, Rabern and Stiebitz (*Graphs with chromatic number close to maximum
+degree*) for a 7-critical set `F` with all degrees at most seven and no three pairwise adjacent
+vertices of degree seven starts with a state for the split `3 + 3` of `F` whose hole has degree six
+and lies in a 4-clique on each side.  That first half is proved here.  The second half (the two
+cliques are joined, so `F` is a `K₇`) is not. -/
+
+/-- A state with the sides exchanged. -/
+theorem Feas.symm (hf : Feas G a r U h A R) : Feas G r a U h R A :=
+  ⟨hf.1, by rw [union_comm]; exact hf.2.1, hf.2.2.1.symm, hf.2.2.2.2, hf.2.2.2.1⟩
+
+theorem Opt.symm (ho : Opt G a r U h A R) : Opt G r a U h R A :=
+  ⟨ho.1.symm, fun h' A' R' hf => by
+    have := ho.2 h' R' A' hf.symm
+    omega⟩
+
+/-- The neighbours of the hole are those in `A` and those in `R`. -/
+theorem Feas.degIn_hole (hf : Feas G a r U h A R) :
+    degIn G U h = degIn G A h + degIn G R h := by
+  have hu := degIn_union (G := G) hf.2.2.1 h
+  rw [hf.2.1, degIn_erase_self] at hu
+  exact hu
+
+/-- **A tight side with three colours.**  If the hole has exactly three neighbours in `A`, it lies
+in a 4-clique inside `A + h` whose vertices have no further neighbour in `A + h`, and every vertex
+of that clique is the hole of an optimal state with the same `R`. -/
+theorem tight_k4 {n : ℕ} (hU : Crit G n U) (har : 3 + r = n) (ho : Opt G 3 r U h A R)
+    (h3 : degIn G A h = 3) :
+    ∃ Q ⊆ insert h A, h ∈ Q ∧ G.IsNClique 4 Q ∧ (∀ v ∈ Q, degIn G (insert h A) v = 3) ∧
+      ∀ v ∈ Q, Opt G 3 r U v ((insert h A).erase v) R := by
+  have hA : ColOn G A 3 := ho.1.2.2.2.1
+  obtain ⟨Q, hQJ, hhQ, hQ, hdeg⟩ := tight_clique (k := 3) le_rfl (mem_insert_self h A)
+    (ho.1.not_colOn_left hU har)
+    (by rw [erase_insert ho.1.notMem_left]; exact hA)
+    (by rw [degIn_insert_self]; exact h3)
+    (fun v hv hc => h3 ▸ ho.degIn_left_le hv hc)
+  refine ⟨Q, hQJ, hhQ, hQ, hdeg, fun v hv => ?_⟩
+  have hvJ := hQJ hv
+  have hnb : ∀ u ∈ Q, ∀ w ∈ insert h A, G.Adj u w → w ∈ Q := by
+    intro u hu w hw huw
+    have hsub : Q.erase u ⊆ anchors G (insert h A) u := by
+      intro z hz
+      obtain ⟨hzu, hzQ⟩ := mem_erase.mp hz
+      exact mem_anchors.mpr ⟨hQJ hzQ, hQ.1 (mem_coe.mpr hu) (mem_coe.mpr hzQ) (Ne.symm hzu)⟩
+    have hcard : (anchors G (insert h A) u).card ≤ (Q.erase u).card := by
+      have hd := hdeg u hu
+      unfold degIn at hd
+      have hq := hQ.2
+      have he := card_erase_of_mem hu
+      omega
+    have heq := eq_of_subset_of_card_le hsub hcard
+    have hwa : w ∈ anchors G (insert h A) u := mem_anchors.mpr ⟨hw, huw⟩
+    rw [← heq] at hwa
+    exact (mem_erase.mp hwa).2
+  have hc : ColOn G ((insert h A).erase v) 3 := by
+    have hset : (insert h A).erase v = Q.erase v ∪ (insert h A \ Q) := by
+      ext x
+      simp only [mem_erase, mem_union, mem_sdiff]
+      constructor
+      · rintro ⟨hxv, hxJ⟩
+        by_cases hxQ : x ∈ Q
+        · exact Or.inl ⟨hxv, hxQ⟩
+        · exact Or.inr ⟨hxJ, hxQ⟩
+      · rintro (⟨hxv, hxQ⟩ | ⟨hxJ, hxQ⟩)
+        · exact ⟨hxv, hQJ hxQ⟩
+        · exact ⟨fun e => hxQ (by rw [e]; exact hv), hxJ⟩
+    rw [hset]
+    have h1 : ColOn G (Q.erase v) 3 := by
+      refine colOn_of_card_le ?_
+      have hq := hQ.2
+      have he := card_erase_of_mem hv
+      omega
+    have h2 : ColOn G (insert h A \ Q) 3 := by
+      refine hA.mono ?_
+      intro x hx
+      obtain ⟨hxJ, hxQ⟩ := mem_sdiff.mp hx
+      rcases mem_insert.mp hxJ with e | hxA
+      · exact absurd (by rw [e]; exact hhQ) hxQ
+      · exact hxA
+    exact colOn_union_of_no_edges h1 h2
+      (fun u hu w hw _ huw =>
+        (mem_sdiff.mp hw).2 (hnb u (mem_erase.mp hu).2 w (mem_sdiff.mp hw).1 huw))
+  refine ⟨ho.1.move_left hvJ hc, fun h' A' R' hf => ?_⟩
+  have h0 := ho.2 h' A' R' hf
+  have ha1 := e2_erase (G := G) hvJ
+  have ha2 := e2_insert (G := G) ho.1.notMem_left
+  have ha3 := hdeg v hv
+  omega
+
+/-- From a state for the split `3 + 3` whose hole is tight on the first side: a state whose hole
+has degree six and lies in a 4-clique on each side. -/
+theorem low_double_k4_of_tight {F : Finset V} (hF : Crit G 6 F)
+    (hΔ : ∀ u ∈ F, degIn G F u ≤ 7)
+    (hT : ∀ x ∈ F, ∀ y ∈ F, ∀ z ∈ F, G.Adj x y → G.Adj y z → G.Adj x z →
+      degIn G F x = 7 → degIn G F y = 7 → degIn G F z = 7 → False)
+    {x : V} {X1 X2 : Finset V} (ho : Opt G 3 3 F x X1 X2) (h3 : degIn G X1 x = 3) :
+    ∃ (y : V) (Y1 Y2 : Finset V), Opt G 3 3 F y Y1 Y2 ∧ degIn G F y = 6 ∧
+      (∃ Q1 ⊆ insert y Y1, y ∈ Q1 ∧ G.IsNClique 4 Q1 ∧ ∀ v ∈ Q1, degIn G (insert y Y1) v = 3) ∧
+      (∃ Q2 ⊆ insert y Y2, y ∈ Q2 ∧ G.IsNClique 4 Q2 ∧ ∀ v ∈ Q2, degIn G (insert y Y2) v = 3) := by
+  obtain ⟨Q, hQJ, -, hQ, hdeg, hopt⟩ := tight_k4 hF rfl ho h3
+  have hQF : Q ⊆ F := fun w hw => ho.1.left_union ▸ mem_union_left X2 (hQJ hw)
+  obtain ⟨v, hvQ, hv6⟩ : ∃ v ∈ Q, degIn G F v = 6 := by
+    by_contra hno
+    push Not at hno
+    have h7 : ∀ v ∈ Q, degIn G F v = 7 := by
+      intro v hv
+      have a1 := hΔ v (hQF hv)
+      have a2 := hF.le_degIn (hQF hv)
+      have a3 := hno v hv
+      omega
+    obtain ⟨p, q, s, hp, hq, hs, hpq, hps, hqs⟩ :=
+      Finset.two_lt_card_iff.mp (by rw [hQ.2]; norm_num)
+    exact hT p (hQF hp) q (hQF hq) s (hQF hs) (hQ.1 (mem_coe.mpr hp) (mem_coe.mpr hq) hpq)
+      (hQ.1 (mem_coe.mpr hq) (mem_coe.mpr hs) hqs) (hQ.1 (mem_coe.mpr hp) (mem_coe.mpr hs) hps)
+      (h7 p hp) (h7 q hq) (h7 s hs)
+  have hov := hopt v hvQ
+  have hdv : degIn G ((insert x X1).erase v) v = 3 := by
+    rw [degIn_erase_self]
+    exact hdeg v hvQ
+  have hsum := hov.1.degIn_hole
+  have h3' : degIn G X2 v = 3 := by
+    have a1 := hov.1.le_right hF rfl
+    omega
+  obtain ⟨Q2, hQ2J, hvQ2, hQ2, hdeg2, -⟩ := tight_k4 hF rfl hov.symm h3'
+  refine ⟨v, (insert x X1).erase v, X2, hov, hv6, ⟨Q, ?_, hvQ, hQ, ?_⟩,
+    ⟨Q2, hQ2J, hvQ2, hQ2, hdeg2⟩⟩
+  · rw [insert_erase (hQJ hvQ)]
+    exact hQJ
+  · rw [insert_erase (hQJ hvQ)]
+    exact hdeg
+
+/-- **The first half of Rabern's theorem at seven colours.**  Let `F` be 7-critical with all degrees
+at most seven and no three pairwise adjacent vertices of degree seven.  Then some optimal state for
+the split `3 + 3` of `F` has a hole of degree six that lies in a 4-clique inside each side, and
+the vertices of each clique have no further neighbour on their side. -/
+theorem exists_low_double_k4 {F : Finset V} (hF : Crit G 6 F)
+    (hΔ : ∀ u ∈ F, degIn G F u ≤ 7)
+    (hT : ∀ x ∈ F, ∀ y ∈ F, ∀ z ∈ F, G.Adj x y → G.Adj y z → G.Adj x z →
+      degIn G F x = 7 → degIn G F y = 7 → degIn G F z = 7 → False) :
+    ∃ (y : V) (Y1 Y2 : Finset V), Opt G 3 3 F y Y1 Y2 ∧ degIn G F y = 6 ∧
+      (∃ Q1 ⊆ insert y Y1, y ∈ Q1 ∧ G.IsNClique 4 Q1 ∧ ∀ v ∈ Q1, degIn G (insert y Y1) v = 3) ∧
+      (∃ Q2 ⊆ insert y Y2, y ∈ Q2 ∧ G.IsNClique 4 Q2 ∧ ∀ v ∈ Q2, degIn G (insert y Y2) v = 3) := by
+  obtain ⟨x, X1, X2, ho⟩ := exists_opt (a := 3) (r := 3) hF rfl
+  have h1 := ho.1.le_left hF rfl
+  have h2 := ho.1.le_right hF rfl
+  have hsum := ho.1.degIn_hole
+  have h7 := hΔ x ho.1.1
+  rcases Nat.lt_or_ge 3 (degIn G X1 x) with hgt | hle
+  · have h3 : degIn G X2 x = 3 := by omega
+    obtain ⟨y, Y1, Y2, hoy, h6, c1, c2⟩ := low_double_k4_of_tight hF hΔ hT ho.symm h3
+    exact ⟨y, Y2, Y1, hoy.symm, h6, c2, c1⟩
+  · have h3 : degIn G X1 x = 3 := by omega
+    exact low_double_k4_of_tight hF hΔ hT ho h3
 
 /-- **Rabern's theorem at seven colours, as a hypothesis.**  L. Rabern, *Partitioning and coloring
 with degree constraints* (arXiv 1202.5855, abstract, case `p = 1`): a vertex-critical graph with

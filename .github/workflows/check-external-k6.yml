@@ -116,6 +116,8 @@ jobs:
           #print axioms BK9.Split.Opt.swap_le
           #print axioms BK9.Split.Opt.six_two_exchange
           #print axioms BK9.Split.k7_or_exact_triangle
+          #print axioms BK9.Split.tight_k4
+          #print axioms BK9.Split.exists_low_double_k4
           LEAN
           set -o pipefail
           lake build BK9.Split 2>&1 | tail -150
