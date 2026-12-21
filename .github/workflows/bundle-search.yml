@@ -1,0 +1,37 @@
+name: bundle search
+
+# Solver search for a clique bundle (bkdb docs/TOWARD_BK9.md, sections 20-22) with n outside vertices.
+# Our own code only; no secrets; read-only token.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [check-cvlessis-k6]
+    paths:
+      - 'empirical/bundle/**'
+      - '.github/workflows/bundle-search.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [11, 12]
+        k0: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install python-sat==1.8.dev17 networkx || pip install python-sat networkx
+      - name: controls (ten outside vertices must give UNSAT; three clique vertices must give SAT)
+        run: |
+          python3 -u empirical/bundle/bundle_flat.py 10 - 3000 | grep RESULT
+          BUNDLE_NQ=3 python3 -u empirical/bundle/bundle_flat.py 10 - 3000 | grep RESULT
+      - name: search
+        run: python3 -u empirical/bundle/bundle_flat.py ${{ matrix.n }} - 19500 ${{ matrix.k0 }}
