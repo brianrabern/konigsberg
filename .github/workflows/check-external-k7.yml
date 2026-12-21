@@ -9,6 +9,8 @@ on:
     branches: [check-cvlessis-k6]
     paths:
       - '.github/workflows/check-external-k7.yml'
+      - 'ext-additions/Eight.lean'
+      - 'ext-additions/Hall.lean'
 
 permissions:
   contents: read
@@ -69,3 +71,24 @@ jobs:
           lake env lean Ours.lean | tee ours.out
           if grep -q sorryAx ours.out; then echo "OURS: sorryAx FOUND"; exit 1; fi
           grep -q "ours_k7_minimum' depends on axioms" ours.out && echo "OURS: statement check passed"
+      - uses: actions/checkout@v4
+        with:
+          path: ours
+          persist-credentials: false
+      - name: our additions on top of their proof (Seven/Hall.lean, Seven/Eight.lean)
+        working-directory: ext/proofs/k7-minimum
+        run: |
+          cp ../../../ours/ext-additions/Hall.lean Seven/Hall.lean
+          cp ../../../ours/ext-additions/Eight.lean Seven/Eight.lean
+          grep -nE "\bsorry\b|\badmit\b|^\s*axiom\b|native_decide" Seven/Hall.lean Seven/Eight.lean || echo "(no sorry in our additions)"
+          cat > EightAudit.lean <<'LEAN'
+          import Seven.Eight
+          #print axioms BK9.Reverse.Eight.out_card_le
+          #print axioms BK9.Reverse.Eight.no_three_over_seven
+          #print axioms BK9.Reverse.Eight.two_low
+          LEAN
+          set -o pipefail
+          lake build Seven.Eight 2>&1 | tail -80
+          lake env lean EightAudit.lean | tee eight.out
+          if grep -q sorryAx eight.out; then echo "EIGHT: sorryAx FOUND"; exit 1; fi
+          echo "EIGHT: $(grep -c 'depends on axioms' eight.out) theorems audited"
