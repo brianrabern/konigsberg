@@ -22,6 +22,9 @@ which is the split a proof of `K₇` needs.
 * `Opt.swap_le`, `Opt.six_two_exchange`: exchanging a vertex of `A` with a vertex of `R`; for a vertex `v`
   with seven neighbours in `A` and a neighbour `u` in `R`, either `A - v + u` is not 6-colourable or `u`
   has at least seven more neighbours in `A` than in `R`.
+* `k7_or_exact_triangle`: with Rabern's theorem at seven colours as a hypothesis (`RabernSeven`, not proved
+  here), `G` contains a `K₇` or every optimal `(6, 2)` state has three pairwise adjacent vertices of `A + h`
+  with exactly seven neighbours in `A + h` each.
 * `Opt.six_two_degIn_J_le`, `Opt.six_two_exists_crit` (no assumption on cliques): at an optimal `(6, 2)`
   state every vertex of `A + h` has at most seven neighbours there, and `A + h` contains a 7-critical set
   through the hole with all degrees six or seven.
@@ -496,5 +499,41 @@ theorem k7_or_seven_two (hΔ : ∀ v, G.degree v ≤ 9) (hno : ¬ G.Colorable 8)
     obtain ⟨U, -, hU⟩ := exists_crit univ hno
     obtain ⟨h, A, R, ho⟩ := exists_opt (a := 6) (r := 2) hU rfl
     exact ⟨U, h, A, R, hU, ho, ho.six_two hU hΔ hK⟩
+
+/-- **Rabern's theorem at seven colours, as a hypothesis.**  L. Rabern, *Δ-critical graphs with
+small high vertex cliques* (J. Combin. Theory Ser. B 102 (2012)): a vertex-critical graph with
+`χ ≥ Δ` in which the vertices of degree at least `χ` span no clique on more than `(χ + 1)/2 - 2`
+vertices is complete (or `O₅`).  At `χ = 7` the bound is 2: a 7-critical set with all degrees at most
+seven and no three pairwise adjacent vertices of degree seven is a `K₇`.  It is not proved here. -/
+def RabernSeven (G : SimpleGraph V) [DecidableRel G.Adj] : Prop :=
+  ∀ F : Finset V, Crit G 6 F → (∀ u ∈ F, degIn G F u ≤ 7) →
+    (∀ x ∈ F, ∀ y ∈ F, ∀ z ∈ F, G.Adj x y → G.Adj y z → G.Adj x z →
+      degIn G F x = 7 → degIn G F y = 7 → degIn G F z = 7 → False) →
+    G.IsNClique 7 F
+
+/-- **`K₇`, or three pairwise adjacent vertices with seven neighbours in `A + h`** (given Rabern's
+theorem).  If every degree is at most nine and `G` is not 8-colourable, then `G` contains a `K₇`, or
+at every optimal `(6, 2)` state of some 8-critical set there are three pairwise adjacent vertices of
+`A + h` each with exactly seven neighbours in `A + h`. -/
+theorem k7_or_exact_triangle (hRab : RabernSeven G) (hΔ : ∀ v, G.degree v ≤ 9)
+    (hno : ¬ G.Colorable 8) :
+    (∃ Q : Finset V, G.IsNClique 7 Q) ∨
+      ∃ U : Finset V, Crit G 8 U ∧ ∀ (h : V) (A R : Finset V), Opt G 6 2 U h A R →
+        ∃ x ∈ insert h A, ∃ y ∈ insert h A, ∃ z ∈ insert h A,
+          G.Adj x y ∧ G.Adj y z ∧ G.Adj x z ∧ degIn G (insert h A) x = 7 ∧
+            degIn G (insert h A) y = 7 ∧ degIn G (insert h A) z = 7 := by
+  rcases Classical.em (∃ Q : Finset V, G.IsNClique 7 Q) with hQ | hQ
+  · exact Or.inl hQ
+  · right
+    rw [← colOn_univ_iff] at hno
+    obtain ⟨U, -, hU⟩ := exists_crit univ hno
+    refine ⟨U, hU, fun h A R ho => ?_⟩
+    obtain ⟨F, hFJ, -, hF, hdeg⟩ := ho.six_two_exists_crit hU hΔ
+    by_contra hcon
+    refine hQ ⟨F, hRab F hF (fun u hu => (hdeg u hu).2) ?_⟩
+    intro x hx y hy z hz hxy hyz hxz dx dy dz
+    have up : ∀ w ∈ F, degIn G F w = 7 → degIn G (insert h A) w = 7 := fun w hw dw =>
+      le_antisymm (ho.six_two_degIn_J_le hU hΔ (hFJ hw)) (dw ▸ degIn_mono hFJ w)
+    exact hcon ⟨x, hFJ hx, y, hFJ hy, z, hFJ hz, hxy, hyz, hxz, up x hx dx, up y hy dy, up z hz dz⟩
 
 end BK9.Split
