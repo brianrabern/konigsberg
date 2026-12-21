@@ -9,9 +9,12 @@ Conditions (docs/TOWARD_BK9.md, sections 20-22):
     most n - 10 vertices of A0 lie outside F_T (variables y[T][a]); every vertex of F_T has at least six
     neighbours in F_T; every vertex of A0 lies in some F_T.
 Symmetry: the 5 x n matrix g has its rows and its columns in lexicographic order (always achievable).
-Usage: python3 bundle_flat.py n out.log|- tlimit [k0]
+Usage: python3 bundle_flat.py n out.log|- tlimit [k0 [r1]]
   k0 (optional, 1..5): only the case where the first vertex of A0 (the lexicographically largest row) sees exactly
   the first k0 clique vertices; the five cases together cover everything.
+  r1 (optional, five characters 0/1): the second row of the Q-A0 matrix (which clique vertices the second vertex
+  of A0 sees).  With the first row 1^k0 0^(5-k0), the row and column orders leave: r1 = 1^j 0^(5-j) for k0 = 5;
+  r1 = 1^j 0^(4-j) b with b free (b = 0 if j = 4) for k0 = 4.
 """
 import sys, itertools, time, json
 from pysat.solvers import Cadical153, Glucose4
@@ -39,7 +42,7 @@ def colouring(adj, verts):
     return {v: next(c for c in range(6) if X(v, c) in mm) for v in verts}
 
 
-def search(n, tlimit, k7free=True, log=None, k0=None):
+def search(n, tlimit, k7free=True, log=None, k0=None, r1=None):
     A = list(range(n)); cap = n - 10
     top = [0]; cnf = []
 
@@ -79,6 +82,8 @@ def search(n, tlimit, k7free=True, log=None, k0=None):
         card(col, 5, 'le'); card(col, 4, 'ge')
     if k0 is not None:
         for i in range(NQ): cnf.append([g[(i, 0)] if i < k0 else -g[(i, 0)]])
+    if r1 is not None:
+        for i in range(NQ): cnf.append([g[(i, 1)] if r1[i] == '1' else -g[(i, 1)]])
     for i in range(NQ - 1): lex_ge([g[(i, a)] for a in A], [g[(i + 1, a)] for a in A])
     for a in range(n - 1): lex_ge([g[(i, a)] for i in range(NQ)], [g[(i, a + 1)] for i in range(NQ)])
     for a in A:
@@ -159,6 +164,7 @@ def search(n, tlimit, k7free=True, log=None, k0=None):
 if __name__ == "__main__":
     n = int(sys.argv[1]); out = sys.stdout if sys.argv[2] == "-" else open(sys.argv[2], "a"); t0 = time.time()
     k0 = int(sys.argv[4]) if len(sys.argv) > 4 else None
-    r, it, edges = search(n, float(sys.argv[3]), log=out, k0=k0)
-    print(f"RESULT n={n} NQ={NQ} k0={k0}: {r} after {it} candidates, {time.time() - t0:.0f}s", file=out, flush=True)
+    r1 = sys.argv[5] if len(sys.argv) > 5 else None
+    r, it, edges = search(n, float(sys.argv[3]), log=out, k0=k0, r1=r1)
+    print(f"RESULT n={n} NQ={NQ} k0={k0} r1={r1}: {r} after {it} candidates, {time.time() - t0:.0f}s", file=out, flush=True)
     if edges: print("EDGES " + json.dumps(edges), file=out, flush=True)

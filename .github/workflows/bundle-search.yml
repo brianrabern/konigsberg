@@ -21,8 +21,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        n: [11, 12]
-        k0: [1, 2, 3, 4, 5]
+        include:
+          - {n: 12, k0: 5, r1: '11111'}
+          - {n: 12, k0: 5, r1: '11110'}
+          - {n: 12, k0: 5, r1: '11100'}
+          - {n: 12, k0: 5, r1: '11000'}
+          - {n: 12, k0: 5, r1: '10000'}
+          - {n: 12, k0: 5, r1: '00000'}
+          - {n: 12, k0: 4, r1: '11110'}
+          - {n: 12, k0: 4, r1: '11101'}
+          - {n: 12, k0: 4, r1: '11100'}
+          - {n: 12, k0: 4, r1: '11001'}
+          - {n: 12, k0: 4, r1: '11000'}
+          - {n: 12, k0: 4, r1: '10001'}
+          - {n: 12, k0: 4, r1: '10000'}
+          - {n: 12, k0: 4, r1: '00001'}
+          - {n: 12, k0: 4, r1: '00000'}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -34,4 +48,4 @@ jobs:
           python3 -u empirical/bundle/bundle_flat.py 10 - 3000 | grep RESULT
           BUNDLE_NQ=3 python3 -u empirical/bundle/bundle_flat.py 10 - 3000 | grep RESULT
       - name: search
-        run: python3 -u empirical/bundle/bundle_flat.py ${{ matrix.n }} - 19500 ${{ matrix.k0 }}
+        run: python3 -u empirical/bundle/bundle_flat.py ${{ matrix.n }} - 19500 ${{ matrix.k0 }} ${{ matrix.r1 }}
