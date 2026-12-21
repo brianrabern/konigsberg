@@ -12,6 +12,7 @@ on:
       - 'ext-additions/Eight.lean'
       - 'ext-additions/Hall.lean'
       - 'ext-additions/Named.lean'
+      - 'ext-additions/NamedBrooks.lean'
 
 permissions:
   contents: read
@@ -138,3 +139,21 @@ jobs:
           lake env lean NamedAudit.lean | tee named.out
           if grep -q sorryAx named.out; then echo "NAMED: sorryAx FOUND"; exit 1; fi
           echo "NAMED: $(grep -c 'depends on axioms' named.out) theorems audited"
+      - name: Brooks' theorem with named forbidden colours (Seven/NamedBrooks.lean)
+        working-directory: ext/proofs/k7-minimum
+        run: |
+          cp ../../../ours/ext-additions/NamedBrooks.lean Seven/NamedBrooks.lean
+          grep -nE "\bsorry\b|\badmit\b|^\s*axiom\b|native_decide" Seven/NamedBrooks.lean || echo "(no sorry in NamedBrooks.lean)"
+          cat > NamedBrooksAudit.lean <<'LEAN'
+          import Seven.NamedBrooks
+          #print axioms BK9.NamedBrooks.listCol_of_sep
+          #print axioms BK9.NamedBrooks.listCol_or_full
+          #print axioms BK9.NamedBrooks.named_brooks
+          #check @BK9.NamedBrooks.listCol_or_full
+          #check @BK9.NamedBrooks.named_brooks
+          LEAN
+          set -o pipefail
+          lake build Seven.NamedBrooks 2>&1 | tail -80
+          lake env lean NamedBrooksAudit.lean | tee namedbrooks.out
+          if grep -q sorryAx namedbrooks.out; then echo "NAMEDBROOKS: sorryAx FOUND"; exit 1; fi
+          echo "NAMEDBROOKS: $(grep -c 'depends on axioms' namedbrooks.out) theorems audited"
