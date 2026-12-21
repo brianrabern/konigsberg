@@ -2654,4 +2654,676 @@ theorem k7_or_movable (hΔ : ∀ v, G.degree v ≤ 9) (hno : ¬ G.Colorable 8) :
     obtain ⟨U, -, hU⟩ := exists_crit univ hno
     exact ⟨U, hU, fun h A R ho => ho.six_two_shapes hU hΔ hK⟩
 
+/-! ### Rabern's theorem at seven colours for removable vertices
+
+The frame of `Opt.six_two_shapes` is excluded: merging its two non-adjacent vertices and removing
+the other five vertices of the frame gives a smaller set to which the statement applies again, and
+vertices found there can be removed in the original set as well. -/
+
+/-- Recolouring: if `v` can be removed and the colour of its neighbour `o` is used by no other
+neighbour of `v`, then `o` can be removed. -/
+theorem colOn_erase_of_unique {J : Finset V} {v o : V} (hv : v ∈ J) (ho : o ∈ J) (hvo : v ≠ o)
+    {c : V → ℕ} (hlt : ∀ x ∈ J.erase v, c x < 6)
+    (hne : ∀ p ∈ J.erase v, ∀ q ∈ J.erase v, G.Adj p q → c p ≠ c q)
+    (huniq : ∀ x ∈ J, x ≠ o → G.Adj v x → c x ≠ c o) : ColOn G (J.erase o) 6 := by
+  refine ⟨fun z => if z = v then c o else c z, ?_, ?_⟩
+  · intro z hz
+    show (if z = v then c o else c z) < 6
+    by_cases hzv : z = v
+    · rw [if_pos hzv]; exact hlt o (mem_erase.mpr ⟨Ne.symm hvo, ho⟩)
+    · rw [if_neg hzv]; exact hlt z (mem_erase.mpr ⟨hzv, (mem_erase.mp hz).2⟩)
+  · intro p hp q hq hpq
+    show (if p = v then c o else c p) ≠ (if q = v then c o else c q)
+    obtain ⟨hpo, hpJ⟩ := mem_erase.mp hp
+    obtain ⟨hqo, hqJ⟩ := mem_erase.mp hq
+    by_cases hpv : p = v
+    · have hqv : q ≠ v := fun e => G.ne_of_adj hpq (by rw [hpv, e])
+      rw [if_pos hpv, if_neg hqv]
+      rw [hpv] at hpq
+      exact (huniq q hqJ hqo hpq).symm
+    · by_cases hqv : q = v
+      · rw [if_neg hpv, if_pos hqv]
+        rw [hqv] at hpq
+        exact huniq p hpJ hpo hpq.symm
+      · rw [if_neg hpv, if_neg hqv]
+        exact hne p (mem_erase.mpr ⟨hpv, hpJ⟩) q (mem_erase.mpr ⟨hqv, hqJ⟩) hpq
+
+theorem removable_of_twin {J : Finset V} {o1 o2 : V} (h1 : o1 ∈ J) (h2 : o2 ∈ J)
+    (hadj : G.Adj o1 o2) (hrem : ColOn G (J.erase o1) 6)
+    (hall : ∀ x ∈ J, x ≠ o2 → G.Adj o1 x → G.Adj x o2) : ColOn G (J.erase o2) 6 := by
+  obtain ⟨c, hlt, hne⟩ := hrem
+  exact colOn_erase_of_unique h1 h2 (G.ne_of_adj hadj) hlt hne (fun x hx hxo hax =>
+    hne x (mem_erase.mpr ⟨(G.ne_of_adj hax).symm, hx⟩) o2
+      (mem_erase.mpr ⟨(G.ne_of_adj hadj).symm, h2⟩) (hall x hx hxo hax))
+
+/-- A removable vertex with at most four neighbours in `Z`, whose other neighbours are pairwise
+adjacent, has a removable neighbour outside `Z`. -/
+theorem exists_removable_outside {J Z : Finset V} (hJ : ¬ ColOn G J 6) {u : V} (hu : u ∈ J)
+    (hrem : ColOn G (J.erase u) 6) (hdZ : degIn G Z u ≤ 4)
+    (hcl : ∀ p ∈ anchors G (J \ Z) u, ∀ q ∈ anchors G (J \ Z) u, p ≠ q → G.Adj p q) :
+    ∃ o ∈ anchors G (J \ Z) u, ColOn G (J.erase o) 6 := by
+  obtain ⟨c, hlt, hne⟩ := hrem
+  by_contra hno
+  have hd : (anchors G Z u).card ≤ 4 := hdZ
+  have hS4 : ((anchors G Z u).image c).card ≤ 4 := le_trans card_image_le hd
+  have hin : ∀ x ∈ J, G.Adj u x → c x ∈ (anchors G Z u).image c := by
+    intro x hx hax
+    by_cases hxZ : x ∈ Z
+    · exact mem_image_of_mem c (mem_anchors.mpr ⟨hxZ, hax⟩)
+    · have hxO : x ∈ anchors G (J \ Z) u := mem_anchors.mpr ⟨mem_sdiff.mpr ⟨hx, hxZ⟩, hax⟩
+      by_contra hnot
+      refine hno ⟨x, hxO, colOn_erase_of_unique hu hx (G.ne_of_adj hax) hlt hne ?_⟩
+      intro z hz hzx haz
+      by_cases hzZ : z ∈ Z
+      · intro e
+        exact hnot (by rw [← e]; exact mem_image_of_mem c (mem_anchors.mpr ⟨hzZ, haz⟩))
+      · have hzO : z ∈ anchors G (J \ Z) u := mem_anchors.mpr ⟨mem_sdiff.mpr ⟨hz, hzZ⟩, haz⟩
+        exact hne z (mem_erase.mpr ⟨(G.ne_of_adj haz).symm, hz⟩) x
+          (mem_erase.mpr ⟨(G.ne_of_adj hax).symm, hx⟩) (hcl z hzO x hxO hzx)
+  obtain ⟨k, hk, hkS⟩ : ∃ k ∈ range 6, k ∉ (anchors G Z u).image c := by
+    by_contra hcon
+    have hsub : range 6 ⊆ (anchors G Z u).image c := fun k hk => by
+      by_contra hk'
+      exact hcon ⟨k, hk, hk'⟩
+    have h6 := card_le_card hsub
+    rw [card_range] at h6
+    omega
+  refine hJ ⟨fun z => if z = u then k else c z, ?_, ?_⟩
+  · intro z hz
+    show (if z = u then k else c z) < 6
+    by_cases hzu : z = u
+    · rw [if_pos hzu]; exact mem_range.mp hk
+    · rw [if_neg hzu]; exact hlt z (mem_erase.mpr ⟨hzu, hz⟩)
+  · intro p hp q hq hpq
+    show (if p = u then k else c p) ≠ (if q = u then k else c q)
+    by_cases hpu : p = u
+    · have hqu : q ≠ u := fun e => G.ne_of_adj hpq (by rw [hpu, e])
+      rw [if_pos hpu, if_neg hqu]
+      rw [hpu] at hpq
+      exact fun e => hkS (by rw [e]; exact hin q hq hpq)
+    · by_cases hqu : q = u
+      · rw [if_neg hpu, if_pos hqu]
+        rw [hqu] at hpq
+        exact fun e => hkS (by rw [← e]; exact hin p hp hpq.symm)
+      · rw [if_neg hpu, if_neg hqu]
+        exact hne p (mem_erase.mpr ⟨hpu, hp⟩) q (mem_erase.mpr ⟨hqu, hq⟩) hpq
+
+/-- With seven neighbours in all, the seven named ones are all of them. -/
+theorem nbr_of_seven {S A B : Finset V} {v s t : V} (hA : A ⊆ S) (hB : B ⊆ S) (hs : s ∈ S)
+    (ht : t ∈ S) (hAB : Disjoint A B) (hAc : A.card = 2) (hBc : B.card = 3) (htA : t ∉ A)
+    (htB : t ∉ B) (hsA : s ∉ A) (hsB : s ∉ B) (hst : s ≠ t) (hadjA : ∀ x ∈ A, G.Adj v x)
+    (hadjB : ∀ x ∈ B, G.Adj v x) (hvs : G.Adj v s) (hvt : G.Adj v t) (hle : degIn G S v ≤ 7) :
+    ∀ x ∈ S, G.Adj v x → x = s ∨ x = t ∨ x ∈ A ∨ x ∈ B := by
+  have hsub : insert s (insert t (A ∪ B)) ⊆ anchors G S v := by
+    intro x hx
+    rcases mem_insert.mp hx with e | hx
+    · rw [e]; exact mem_anchors.mpr ⟨hs, hvs⟩
+    · rcases mem_insert.mp hx with e | hx
+      · rw [e]; exact mem_anchors.mpr ⟨ht, hvt⟩
+      · rcases mem_union.mp hx with hx | hx
+        · exact mem_anchors.mpr ⟨hA hx, hadjA x hx⟩
+        · exact mem_anchors.mpr ⟨hB hx, hadjB x hx⟩
+  have h1 : t ∉ A ∪ B := fun h' => (mem_union.mp h').elim htA htB
+  have h2 : s ∉ insert t (A ∪ B) := fun h' => (mem_insert.mp h').elim hst
+    (fun h'' => (mem_union.mp h'').elim hsA hsB)
+  have c1 : (insert s (insert t (A ∪ B))).card = (insert t (A ∪ B)).card + 1 :=
+    card_insert_of_notMem h2
+  have c2 : (insert t (A ∪ B)).card = (A ∪ B).card + 1 := card_insert_of_notMem h1
+  have c3 : (A ∪ B).card = A.card + B.card := card_union_of_disjoint hAB
+  have c4 : degIn G S v = (anchors G S v).card := rfl
+  have heq := eq_of_subset_of_card_le hsub (by omega)
+  intro x hx hax
+  have hxa : x ∈ anchors G S v := mem_anchors.mpr ⟨hx, hax⟩
+  rw [← heq] at hxa
+  rcases mem_insert.mp hxa with e | hxa
+  · exact Or.inl e
+  · rcases mem_insert.mp hxa with e | hxa
+    · exact Or.inr (Or.inl e)
+    · rcases mem_union.mp hxa with h' | h'
+      · exact Or.inr (Or.inr (Or.inl h'))
+      · exact Or.inr (Or.inr (Or.inr h'))
+
+/-- A triangle `O` each of whose vertices is adjacent to `s`, `t` and the three vertices of `B`,
+with one removable vertex, is a triangle of removable vertices of degree seven. -/
+theorem block_false {F : Finset V} (hΔ : ∀ u ∈ F, degIn G F u ≤ 7)
+    (hT : ∀ x ∈ F, ∀ y ∈ F, ∀ z ∈ F, G.Adj x y → G.Adj y z → G.Adj x z →
+      ColOn G (F.erase x) 6 → ColOn G (F.erase y) 6 → ColOn G (F.erase z) 6 →
+      degIn G F x = 7 → degIn G F y = 7 → degIn G F z = 7 → False)
+    {O B : Finset V} {s t : V} (hOF : O ⊆ F) (hBF : B ⊆ F) (hs : s ∈ F) (ht : t ∈ F)
+    (hst : s ≠ t) (hO3 : O.card = 3) (hB3 : B.card = 3) (hOB : Disjoint O B) (hsO : s ∉ O)
+    (hsB : s ∉ B) (htO : t ∉ O) (htB : t ∉ B) (hOO : ∀ p ∈ O, ∀ q ∈ O, p ≠ q → G.Adj p q)
+    (hOBadj : ∀ p ∈ O, ∀ q ∈ B, G.Adj p q) (hOs : ∀ p ∈ O, G.Adj p s)
+    (hOt : ∀ p ∈ O, G.Adj p t) (hone : ∃ o ∈ O, ColOn G (F.erase o) 6) : False := by
+  have hdis : ∀ p, Disjoint (O.erase p) B := fun p =>
+    Finset.disjoint_left.mpr fun x hx hx' => Finset.disjoint_left.mp hOB (mem_erase.mp hx).2 hx'
+  have hc2 : ∀ p ∈ O, (O.erase p).card = 2 := fun p hp => by
+    have e1 := card_erase_of_mem hp
+    omega
+  have hadjA : ∀ p ∈ O, ∀ x ∈ O.erase p, G.Adj p x := fun p hp x hx =>
+    hOO p hp x (mem_erase.mp hx).2 (Ne.symm (mem_erase.mp hx).1)
+  have h7 : ∀ p ∈ O, degIn G F p = 7 := fun p hp => by
+    have hge := seven_le_degIn (G := G) (S := F) (A := O.erase p) (B := B) (v := p) (s := s)
+      (t := t) (fun x hx => hOF (mem_erase.mp hx).2) hBF hs ht (hdis p) (hc2 p hp) hB3
+      (fun h' => htO (mem_erase.mp h').2) htB (fun h' => hsO (mem_erase.mp h').2) hsB hst
+      (hadjA p hp) (hOBadj p hp) (hOs p hp) (hOt p hp)
+    have hle := hΔ p (hOF hp)
+    omega
+  have hnb : ∀ p ∈ O, ∀ x ∈ F, G.Adj p x → x = s ∨ x = t ∨ x ∈ O.erase p ∨ x ∈ B :=
+    fun p hp => nbr_of_seven (fun x hx => hOF (mem_erase.mp hx).2) hBF hs ht (hdis p)
+      (hc2 p hp) hB3 (fun h' => htO (mem_erase.mp h').2) htB
+      (fun h' => hsO (mem_erase.mp h').2) hsB hst (hadjA p hp) (hOBadj p hp) (hOs p hp)
+      (hOt p hp) (hΔ p (hOF hp))
+  obtain ⟨o1, ho1, hr1⟩ := hone
+  have hrem : ∀ p ∈ O, ColOn G (F.erase p) 6 := by
+    intro p hp
+    by_cases hpo : p = o1
+    · rw [hpo]; exact hr1
+    · refine removable_of_twin (hOF ho1) (hOF hp) (hOO o1 ho1 p hp (Ne.symm hpo)) hr1 ?_
+      intro x hx hxp hax
+      rcases hnb o1 ho1 x hx hax with e | e | hxO | hxB
+      · rw [e]; exact (hOs p hp).symm
+      · rw [e]; exact (hOt p hp).symm
+      · exact hOO x (mem_erase.mp hxO).2 p hp hxp
+      · exact (hOBadj p hp x hxB).symm
+  obtain ⟨p, q, r', hp, hq, hr, hpq, hpr, hqr⟩ :=
+    Finset.two_lt_card_iff.mp (by omega : 2 < O.card)
+  exact hT p (hOF hp) q (hOF hq) r' (hOF hr) (hOO p hp q hq hpq) (hOO q hq r' hr hqr)
+    (hOO p hp r' hr hpr) (hrem p hp) (hrem q hq) (hrem r' hr) (h7 p hp) (h7 q hq) (h7 r' hr)
+
+/-- In the merged graph a critical set meets the seven vertices of the frame in `u` at most. -/
+theorem frame_drop {F : Finset V} (hΔ : ∀ u ∈ F, degIn G F u ≤ 7) {Z : Finset V} (hZF : Z ⊆ F)
+    (hjoin : ∀ b ∈ Z, degIn G F b = 6 → ∀ t ∈ Z, b ≠ t → G.Adj b t)
+    {u w a c : V} (huZ : u ∈ Z) (hwZ : w ∈ Z) (haZ : a ∈ Z) (hcZ : c ∈ Z)
+    (ha6 : degIn G F a = 6) (hc6 : degIn G F c = 6) (hac : a ≠ c) (hau : a ≠ u) (haw : a ≠ w)
+    (hcu : c ≠ u) (hcw : c ≠ w) {Fs : Finset V} (hFsub : Fs ⊆ F.erase w)
+    (hFs : Crit (merge G u w) 6 Fs) : ∀ v ∈ Z, v ≠ u → v ∉ Fs := by
+  have hwF := hZF hwZ
+  have hFsF : Fs ⊆ F := fun x hx => (mem_erase.mp (hFsub hx)).2
+  have hwFs : w ∉ Fs := fun h' => (mem_erase.mp (hFsub h')).1 rfl
+  have hlowout : ∀ l ∈ F, degIn G F l = 6 → G.Adj l u → G.Adj l w → l ∉ Fs := by
+    intro l _ hl6 hlu hlw hl
+    have e1 := hFs.le_degIn hl
+    have e2 := degIn_merge_le_of_adj (G := G) (w := w) (S := Fs) hlu
+    have e3 := degIn_mono (G := G) hFsub l
+    have e4 := degIn_erase_add (G := G) hwF hlw
+    omega
+  have haFs : a ∉ Fs :=
+    hlowout a (hZF haZ) ha6 (hjoin a haZ ha6 u huZ hau) (hjoin a haZ ha6 w hwZ haw)
+  have hcFs : c ∉ Fs :=
+    hlowout c (hZF hcZ) hc6 (hjoin c hcZ hc6 u huZ hcu) (hjoin c hcZ hc6 w hwZ hcw)
+  intro v hvZ hvu hv
+  have hvw : v ≠ w := fun e => hwFs (by rw [← e]; exact hv)
+  by_cases h6 : degIn G F v = 6
+  · exact hlowout v (hZF hvZ) h6 (hjoin v hvZ h6 u huZ hvu) (hjoin v hvZ h6 w hwZ hvw) hv
+  · have hva : a ≠ v := fun e => h6 (by rw [← e]; exact ha6)
+    have hvc : c ≠ v := fun e => h6 (by rw [← e]; exact hc6)
+    have adja : G.Adj v a := (hjoin a haZ ha6 v hvZ hva).symm
+    have adjc : G.Adj v c := (hjoin c hcZ hc6 v hvZ hvc).symm
+    have e1 := hFs.le_degIn hv
+    have e2 := degIn_merge_le (G := G) (u := u) (w := w) (v := v) (S := Fs) hvu hwFs
+    have hsub : insert w Fs ⊆ (F.erase a).erase c := by
+      intro x hx
+      rcases mem_insert.mp hx with e | hx
+      · rw [e]; exact mem_erase.mpr ⟨Ne.symm hcw, mem_erase.mpr ⟨Ne.symm haw, hwF⟩⟩
+      · exact mem_erase.mpr ⟨fun e => hcFs (by rw [← e]; exact hx),
+          mem_erase.mpr ⟨fun e => haFs (by rw [← e]; exact hx), hFsF hx⟩⟩
+    have e3 := degIn_mono (G := G) hsub v
+    have e4 := degIn_erase_add (G := G) (S := F.erase a) (v := v) (x := c)
+      (mem_erase.mpr ⟨Ne.symm hac, hZF hcZ⟩) adjc
+    have e5 := degIn_erase_add (G := G) (S := F) (v := v) (x := a) (hZF haZ) adja
+    have e6 := hΔ v (hZF hvZ)
+    omega
+
+/-- A colouring in the merged graph of what is left of `D` after removing the frame (except `u`)
+gives a colouring of `D` in `G`. -/
+theorem frame_lift {F : Finset V} (hΔ : ∀ u ∈ F, degIn G F u ≤ 7) {Z : Finset V} (hZF : Z ⊆ F)
+    (hjoin : ∀ b ∈ Z, degIn G F b = 6 → ∀ t ∈ Z, b ≠ t → G.Adj b t)
+    {u w a c : V} (huZ : u ∈ Z) (hwZ : w ∈ Z) (haZ : a ∈ Z) (hcZ : c ∈ Z)
+    (ha6 : degIn G F a = 6) (hc6 : degIn G F c = 6) (hac : a ≠ c) (hau : a ≠ u) (haw : a ≠ w)
+    (hcu : c ≠ u) (hcw : c ≠ w) (huw : u ≠ w) (hnadj : ¬ G.Adj u w)
+    {D Ds : Finset V} (hD : D ⊆ F) (huD : u ∈ D) (hc : ColOn (merge G u w) Ds 6)
+    (hsub : ∀ v ∈ D, v ≠ w → (v ∈ Z → v = u) → v ∈ Ds) : ColOn G D 6 := by
+  by_contra hn
+  have h1 : ¬ ColOn (merge G u w) (D.erase w) 6 := fun hc' =>
+    hn (colOn_of_merge huD huw hnadj hc')
+  obtain ⟨Fs, hFsub, hFs⟩ := exists_crit (G := merge G u w) (D.erase w) h1
+  have hFsub' : Fs ⊆ F.erase w := fun x hx =>
+    mem_erase.mpr ⟨(mem_erase.mp (hFsub hx)).1, hD (mem_erase.mp (hFsub hx)).2⟩
+  have hdrop := frame_drop hΔ hZF hjoin huZ hwZ haZ hcZ ha6 hc6 hac hau haw hcu hcw hFsub' hFs
+  refine hFs.1 (hc.mono fun v hv => ?_)
+  obtain ⟨hvw, hvD⟩ := mem_erase.mp (hFsub hv)
+  exact hsub v hvD hvw (fun hvZ => by
+    by_contra hvu
+    exact hdrop v hvZ hvu hv)
+
+/-- **Two non-adjacent vertices of the frame**, for removable vertices: a `K₇`, or their outside
+neighbours are three and three, disjoint, and together a clique. -/
+theorem gap_pairR {F : Finset V}
+    (ih : ∀ (G' : SimpleGraph V) [DecidableRel G'.Adj] (F' : Finset V), F'.card < F.card →
+      ¬ ColOn G' F' 6 → (∃ v ∈ F', ColOn G' (F'.erase v) 6) →
+      (∀ v ∈ F', degIn G' F' v ≤ 7) →
+      (∀ x ∈ F', ∀ y ∈ F', ∀ z ∈ F', G'.Adj x y → G'.Adj y z → G'.Adj x z →
+        ColOn G' (F'.erase x) 6 → ColOn G' (F'.erase y) 6 → ColOn G' (F'.erase z) 6 →
+        degIn G' F' x = 7 → degIn G' F' y = 7 → degIn G' F' z = 7 → False) →
+      ∃ Q ⊆ F', G'.IsNClique 7 Q)
+    (hF : ¬ ColOn G F 6) (hΔ : ∀ u ∈ F, degIn G F u ≤ 7)
+    (hT : ∀ x ∈ F, ∀ y ∈ F, ∀ z ∈ F, G.Adj x y → G.Adj y z → G.Adj x z →
+      ColOn G (F.erase x) 6 → ColOn G (F.erase y) 6 → ColOn G (F.erase z) 6 →
+      degIn G F x = 7 → degIn G F y = 7 → degIn G F z = 7 → False)
+    {y : V} {Q1 Q2 : Finset V} (hy1 : y ∈ Q1) (hy2 : y ∈ Q2) (hQ1F : Q1 ⊆ F) (hQ2F : Q2 ⊆ F)
+    (hint : Q1 ∩ Q2 = {y}) (hQ1 : G.IsNClique 4 Q1) (hQ2 : G.IsNClique 4 Q2)
+    (hrm : ∀ v ∈ Q1 ∪ Q2, ColOn G (F.erase v) 6)
+    (hjoin : ∀ b ∈ Q1 ∪ Q2, degIn G F b = 6 → ∀ t ∈ Q1 ∪ Q2, b ≠ t → G.Adj b t)
+    {u w : V} (hu : u ∈ Q1) (hw : w ∈ Q2) (huw : u ≠ w) (hnadj : ¬ G.Adj u w) :
+    (∃ Q ⊆ F, G.IsNClique 7 Q) ∨
+      ((anchors G (F \ (Q1 ∪ Q2)) u).card = 3 ∧ (anchors G (F \ (Q1 ∪ Q2)) w).card = 3 ∧ Disjoint (anchors G (F \ (Q1 ∪ Q2)) u) (anchors G (F \ (Q1 ∪ Q2)) w) ∧
+        ∀ p ∈ anchors G (F \ (Q1 ∪ Q2)) u ∪ anchors G (F \ (Q1 ∪ Q2)) w, ∀ q ∈ anchors G (F \ (Q1 ∪ Q2)) u ∪ anchors G (F \ (Q1 ∪ Q2)) w, p ≠ q → G.Adj p q) := by
+  have hZF : Q1 ∪ Q2 ⊆ F := union_subset hQ1F hQ2F
+  have huF := hQ1F hu
+  have hwF := hQ2F hw
+  have huZ : u ∈ Q1 ∪ Q2 := mem_union_left _ hu
+  have hwZ : w ∈ Q1 ∪ Q2 := mem_union_right _ hw
+  have hge : ∀ v ∈ Q1 ∪ Q2, 6 ≤ degIn G F v := fun v hv => by
+    by_contra hlt
+    exact hF (colOn_of_degIn_lt (hrm v hv) (not_le.mp hlt))
+  have hu6 : degIn G F u ≠ 6 := fun h6 => hnadj (hjoin u huZ h6 w hwZ huw)
+  have hw6 : degIn G F w ≠ 6 := fun h6 => hnadj (hjoin w hwZ h6 u huZ (Ne.symm huw)).symm
+  obtain ⟨a, haQ1, hay, ha6⟩ := exists_low_of_k4R hF hΔ hT hQ1F hQ1
+    (fun v hv => hge v (mem_union_left _ hv)) (fun v hv => hrm v (mem_union_left _ hv)) hy1
+  obtain ⟨c, hcQ2, hcy, hc6⟩ := exists_low_of_k4R hF hΔ hT hQ2F hQ2
+    (fun v hv => hge v (mem_union_right _ hv)) (fun v hv => hrm v (mem_union_right _ hv)) hy2
+  have haZ : a ∈ Q1 ∪ Q2 := mem_union_left _ haQ1
+  have hcZ : c ∈ Q1 ∪ Q2 := mem_union_right _ hcQ2
+  have hnot12 : ∀ x, x ∈ Q1 → x ∈ Q2 → x = y := fun x hx1 hx2 => by
+    have hm : x ∈ Q1 ∩ Q2 := mem_inter.mpr ⟨hx1, hx2⟩
+    rw [hint] at hm
+    exact mem_singleton.mp hm
+  have hac : a ≠ c := fun e => hay (hnot12 a haQ1 (by rw [e]; exact hcQ2))
+  have hau : a ≠ u := fun e => hu6 (by rw [← e]; exact ha6)
+  have haw : a ≠ w := fun e => hw6 (by rw [← e]; exact ha6)
+  have hcu : c ≠ u := fun e => hu6 (by rw [← e]; exact hc6)
+  have hcw : c ≠ w := fun e => hw6 (by rw [← e]; exact hc6)
+  have hcQ1 : c ∉ Q1 := fun h' => hcy (hnot12 c h' hcQ2)
+  have haQ2 : a ∉ Q2 := fun h' => hay (hnot12 a haQ1 h')
+  have lift : ∀ (D Ds : Finset V), D ⊆ F → u ∈ D → ColOn (merge G u w) Ds 6 →
+      (∀ v ∈ D, v ≠ w → (v ∈ Q1 ∪ Q2 → v = u) → v ∈ Ds) → ColOn G D 6 :=
+    fun D Ds hD huD hc hs =>
+      frame_lift hΔ hZF hjoin huZ hwZ haZ hcZ ha6 hc6 hac hau haw hcu hcw huw hnadj hD huD hc hs
+  obtain ⟨Js, hJs⟩ : ∃ Js : Finset V, Js = insert u (F \ (Q1 ∪ Q2)) := ⟨_, rfl⟩
+  have hmemJs : ∀ x, x ∈ Js ↔ x = u ∨ (x ∈ F ∧ x ∉ Q1 ∪ Q2) := fun x => by
+    rw [hJs, mem_insert, mem_sdiff]
+  have huJs : u ∈ Js := (hmemJs u).mpr (Or.inl rfl)
+  have hJsF : Js ⊆ F := fun x hx => by
+    rcases (hmemJs x).mp hx with e | ⟨hxF, -⟩
+    · rw [e]; exact huF
+    · exact hxF
+  have hwJs : w ∉ Js := fun h' => by
+    rcases (hmemJs w).mp h' with e | ⟨-, hwn⟩
+    · exact huw e.symm
+    · exact hwn hwZ
+  have hJsO : ∀ x ∈ Js, x ≠ u → x ∈ F \ (Q1 ∪ Q2) := fun x hx hxu => by
+    rcases (hmemJs x).mp hx with e | ⟨hxF, hxn⟩
+    · exact absurd e hxu
+    · exact mem_sdiff.mpr ⟨hxF, hxn⟩
+  have hJs_not : ¬ ColOn (merge G u w) Js 6 := fun hc =>
+    hF (lift F Js (Finset.Subset.refl F) huF hc (fun v hv _ hz => by
+      by_cases hvZ : v ∈ Q1 ∪ Q2
+      · exact (hmemJs v).mpr (Or.inl (hz hvZ))
+      · exact (hmemJs v).mpr (Or.inr ⟨hv, hvZ⟩)))
+  have hu_rem : ∃ v ∈ Js, ColOn (merge G u w) (Js.erase v) 6 := by
+    refine ⟨u, huJs, ?_⟩
+    obtain ⟨col, hlt, hne⟩ := hrm y (mem_union_left _ hy1)
+    have hin : ∀ x ∈ Js.erase u, x ∈ F.erase y := fun x hx => by
+      obtain ⟨hxu, hxJ⟩ := mem_erase.mp hx
+      have hxO := mem_sdiff.mp (hJsO x hxJ hxu)
+      exact mem_erase.mpr ⟨fun e => hxO.2 (by rw [e]; exact mem_union_left _ hy1), hxO.1⟩
+    exact ⟨col, fun x hx => hlt x (hin x hx), fun p hp q hq hpq => hne p (hin p hp) q (hin q hq)
+      ((merge_adj_of_ne (mem_erase.mp hp).1 (mem_erase.mp hq).1).mp hpq)⟩
+  have hZu : 4 ≤ degIn G (Q1 ∪ Q2) u := by
+    have hle : (insert c (Q1.erase u)).card ≤ degIn G (Q1 ∪ Q2) u :=
+      card_le_degIn (fun x hx => by
+        rcases mem_insert.mp hx with e | hx
+        · rw [e]; exact hcZ
+        · exact mem_union_left _ (mem_erase.mp hx).2)
+        (fun x hx => by
+        rcases mem_insert.mp hx with e | hx
+        · rw [e]; exact (hjoin c hcZ hc6 u huZ hcu).symm
+        · exact hQ1.1 (mem_coe.mpr hu) (mem_coe.mpr (mem_erase.mp hx).2)
+            (Ne.symm (mem_erase.mp hx).1))
+    have c1 : (insert c (Q1.erase u)).card = (Q1.erase u).card + 1 :=
+      card_insert_of_notMem (fun h' => hcQ1 (mem_erase.mp h').2)
+    have c2 := card_erase_of_mem hu
+    have c3 := hQ1.2
+    omega
+  have hZw : 4 ≤ degIn G (Q1 ∪ Q2) w := by
+    have hle : (insert a (Q2.erase w)).card ≤ degIn G (Q1 ∪ Q2) w :=
+      card_le_degIn (fun x hx => by
+        rcases mem_insert.mp hx with e | hx
+        · rw [e]; exact haZ
+        · exact mem_union_right _ (mem_erase.mp hx).2)
+        (fun x hx => by
+        rcases mem_insert.mp hx with e | hx
+        · rw [e]; exact (hjoin a haZ ha6 w hwZ haw).symm
+        · exact hQ2.1 (mem_coe.mpr hw) (mem_coe.mpr (mem_erase.mp hx).2)
+            (Ne.symm (mem_erase.mp hx).1))
+    have c1 : (insert a (Q2.erase w)).card = (Q2.erase w).card + 1 :=
+      card_insert_of_notMem (fun h' => haQ2 (mem_erase.mp h').2)
+    have c2 := card_erase_of_mem hw
+    have c3 := hQ2.2
+    omega
+  have e4 := degIn_sdiff_add (G := G) hZF u
+  have e5 := degIn_sdiff_add (G := G) hZF w
+  have e6 := hΔ u huF
+  have e7 := hΔ w hwF
+  have r1 : degIn G (F \ (Q1 ∪ Q2)) u = (anchors G (F \ (Q1 ∪ Q2)) u).card := rfl
+  have r2 : degIn G (F \ (Q1 ∪ Q2)) w = (anchors G (F \ (Q1 ∪ Q2)) w).card := rfl
+  have hOu3 : (anchors G (F \ (Q1 ∪ Q2)) u).card ≤ 3 := by omega
+  have hOw3 : (anchors G (F \ (Q1 ∪ Q2)) w).card ≤ 3 := by omega
+  have hanch : anchors (merge G u w) Js u ⊆ anchors G (F \ (Q1 ∪ Q2)) u ∪ anchors G (F \ (Q1 ∪ Q2)) w := by
+    intro x hx
+    obtain ⟨hxJ, hadj⟩ := mem_anchors.mp hx
+    rw [merge_adj] at hadj
+    obtain ⟨hne, hadj⟩ := hadj
+    have hxO := hJsO x hxJ (Ne.symm hne)
+    rcases hadj with h' | ⟨-, h'⟩ | ⟨e, -⟩
+    · exact mem_union_left _ (mem_anchors.mpr ⟨hxO, h'⟩)
+    · exact mem_union_right _ (mem_anchors.mpr ⟨hxO, h'⟩)
+    · exact absurd e.symm hne
+  have e2 := card_le_card hanch
+  have e3 := card_union_le (anchors G (F \ (Q1 ∪ Q2)) u) (anchors G (F \ (Q1 ∪ Q2)) w)
+  have r3 : degIn (merge G u w) Js u = (anchors (merge G u w) Js u).card := rfl
+  have hdegu : degIn (merge G u w) Js u ≤ 6 := by omega
+  have hdeg' : ∀ v ∈ Js, v ≠ u → degIn (merge G u w) Js v ≤ degIn G F v := fun v _ hvu =>
+    le_trans (degIn_merge_le (G := G) hvu hwJs)
+      (degIn_mono (G := G) (fun x hx => by
+        rcases mem_insert.mp hx with e | hx
+        · rw [e]; exact hwF
+        · exact hJsF hx) v)
+  have hcardlt : Js.card < F.card := by
+    have hsubw : Js ⊆ F.erase w := fun x hx =>
+      mem_erase.mpr ⟨fun e => hwJs (by rw [← e]; exact hx), hJsF hx⟩
+    have c1 := card_le_card hsubw
+    have c2 := card_erase_of_mem hwF
+    have c3 : 0 < F.card := card_pos.mpr ⟨w, hwF⟩
+    omega
+  obtain ⟨Q', hQ'sub, hQ'⟩ := ih (merge G u w) Js hcardlt hJs_not hu_rem
+    (fun v hv => by
+      by_cases hvu : v = u
+      · rw [hvu]; omega
+      · exact le_trans (hdeg' v hv hvu) (hΔ v (hJsF hv)))
+    (fun x hx y' hy' z hz hxy hyz hxz cx cy cz dx dy dz => by
+      have hxu : x ≠ u := fun e => by rw [e] at dx; omega
+      have hyu : y' ≠ u := fun e => by rw [e] at dy; omega
+      have hzu : z ≠ u := fun e => by rw [e] at dz; omega
+      have up : ∀ v ∈ Js, v ≠ u → degIn (merge G u w) Js v = 7 → degIn G F v = 7 :=
+        fun v hv hvu dv => by
+          have a1 := hdeg' v hv hvu
+          have a2 := hΔ v (hJsF hv)
+          omega
+      have rem : ∀ v ∈ Js, v ≠ u → ColOn (merge G u w) (Js.erase v) 6 →
+          ColOn G (F.erase v) 6 := fun v _ hvu hcv =>
+        lift (F.erase v) (Js.erase v) (erase_subset v F) (mem_erase.mpr ⟨Ne.symm hvu, huF⟩) hcv
+          (fun t ht _ hz' => by
+            obtain ⟨htv, htF⟩ := mem_erase.mp ht
+            refine mem_erase.mpr ⟨htv, ?_⟩
+            by_cases htZ : t ∈ Q1 ∪ Q2
+            · exact (hmemJs t).mpr (Or.inl (hz' htZ))
+            · exact (hmemJs t).mpr (Or.inr ⟨htF, htZ⟩))
+      exact hT x (hJsF hx) y' (hJsF hy') z (hJsF hz) ((merge_adj_of_ne hxu hyu).mp hxy)
+        ((merge_adj_of_ne hyu hzu).mp hyz) ((merge_adj_of_ne hxu hzu).mp hxz)
+        (rem x hx hxu cx) (rem y' hy' hyu cy) (rem z hz hzu cz)
+        (up x hx hxu dx) (up y' hy' hyu dy) (up z hz hzu dz))
+  by_cases huQ : u ∈ Q'
+  · right
+    have hsubQ : Q'.erase u ⊆ anchors (merge G u w) Js u := fun x hx => by
+      obtain ⟨hxu, hxQ⟩ := mem_erase.mp hx
+      exact mem_anchors.mpr ⟨hQ'sub hxQ,
+        hQ'.1 (mem_coe.mpr huQ) (mem_coe.mpr hxQ) (Ne.symm hxu)⟩
+    have c1 := card_le_card (hsubQ.trans hanch)
+    have c2 := card_erase_of_mem huQ
+    have c3 := hQ'.2
+    have hA : (anchors G (F \ (Q1 ∪ Q2)) u).card = 3 := by omega
+    have hB : (anchors G (F \ (Q1 ∪ Q2)) w).card = 3 := by omega
+    have hUc : (anchors G (F \ (Q1 ∪ Q2)) u ∪ anchors G (F \ (Q1 ∪ Q2)) w).card = 6 := by omega
+    have hdisjO : Disjoint (anchors G (F \ (Q1 ∪ Q2)) u) (anchors G (F \ (Q1 ∪ Q2)) w) := by
+      rw [Finset.disjoint_iff_inter_eq_empty, ← card_eq_zero]
+      have e8 := card_union_add_card_inter (anchors G (F \ (Q1 ∪ Q2)) u) (anchors G (F \ (Q1 ∪ Q2)) w)
+      omega
+    have heq : Q'.erase u = anchors G (F \ (Q1 ∪ Q2)) u ∪ anchors G (F \ (Q1 ∪ Q2)) w :=
+      eq_of_subset_of_card_le (hsubQ.trans hanch) (by omega)
+    refine ⟨hA, hB, hdisjO, fun p hp q hq hpq => ?_⟩
+    rw [← heq] at hp hq
+    obtain ⟨hpu, hpQ⟩ := mem_erase.mp hp
+    obtain ⟨hqu, hqQ⟩ := mem_erase.mp hq
+    exact (merge_adj_of_ne hpu hqu).mp (hQ'.1 (mem_coe.mpr hpQ) (mem_coe.mpr hqQ) hpq)
+  · left
+    refine ⟨Q', hQ'sub.trans hJsF, fun p hp q hq hpq => ?_, hQ'.2⟩
+    exact (merge_adj_of_ne (fun e => huQ (by rw [← e]; exact mem_coe.mp hp))
+      (fun e => huQ (by rw [← e]; exact mem_coe.mp hq))).mp (hQ'.1 hp hq hpq)
+
+/-- The frame is impossible unless there is a `K₇`. -/
+theorem gap_falseR {F : Finset V}
+    (ih : ∀ (G' : SimpleGraph V) [DecidableRel G'.Adj] (F' : Finset V), F'.card < F.card →
+      ¬ ColOn G' F' 6 → (∃ v ∈ F', ColOn G' (F'.erase v) 6) →
+      (∀ v ∈ F', degIn G' F' v ≤ 7) →
+      (∀ x ∈ F', ∀ y ∈ F', ∀ z ∈ F', G'.Adj x y → G'.Adj y z → G'.Adj x z →
+        ColOn G' (F'.erase x) 6 → ColOn G' (F'.erase y) 6 → ColOn G' (F'.erase z) 6 →
+        degIn G' F' x = 7 → degIn G' F' y = 7 → degIn G' F' z = 7 → False) →
+      ∃ Q ⊆ F', G'.IsNClique 7 Q)
+    (hF : ¬ ColOn G F 6) (hΔ : ∀ u ∈ F, degIn G F u ≤ 7)
+    (hT : ∀ x ∈ F, ∀ y ∈ F, ∀ z ∈ F, G.Adj x y → G.Adj y z → G.Adj x z →
+      ColOn G (F.erase x) 6 → ColOn G (F.erase y) 6 → ColOn G (F.erase z) 6 →
+      degIn G F x = 7 → degIn G F y = 7 → degIn G F z = 7 → False)
+    {y : V} {Q1 Q2 : Finset V} (hy1 : y ∈ Q1) (hy2 : y ∈ Q2) (hQ1F : Q1 ⊆ F) (hQ2F : Q2 ⊆ F)
+    (hint : Q1 ∩ Q2 = {y}) (hQ1 : G.IsNClique 4 Q1) (hQ2 : G.IsNClique 4 Q2)
+    (hrm : ∀ v ∈ Q1 ∪ Q2, ColOn G (F.erase v) 6)
+    (hjoin : ∀ b ∈ Q1 ∪ Q2, degIn G F b = 6 → ∀ t ∈ Q1 ∪ Q2, b ≠ t → G.Adj b t)
+    {u w : V} (hu : u ∈ Q1) (hw : w ∈ Q2) (huw : u ≠ w) (hnadj : ¬ G.Adj u w) :
+    ∃ Q ⊆ F, G.IsNClique 7 Q := by
+  have hZF : Q1 ∪ Q2 ⊆ F := union_subset hQ1F hQ2F
+  have huZ : u ∈ Q1 ∪ Q2 := mem_union_left _ hu
+  have hwZ : w ∈ Q1 ∪ Q2 := mem_union_right _ hw
+  have huF := hQ1F hu
+  have hwF := hQ2F hw
+  have hge : ∀ v ∈ Q1 ∪ Q2, 6 ≤ degIn G F v := fun v hv => by
+    by_contra hlt
+    exact hF (colOn_of_degIn_lt (hrm v hv) (not_le.mp hlt))
+  rcases gap_pairR ih hF hΔ hT hy1 hy2 hQ1F hQ2F hint hQ1 hQ2 hrm hjoin hu hw huw hnadj with
+    hK | ⟨hA, hB, hdAB, hclAB⟩
+  · exact hK
+  have hu6 : degIn G F u ≠ 6 := fun h6 => hnadj (hjoin u huZ h6 w hwZ huw)
+  have hw6 : degIn G F w ≠ 6 := fun h6 => hnadj (hjoin w hwZ h6 u huZ (Ne.symm huw)).symm
+  have hu7 : degIn G F u = 7 := by
+    have a1 := hΔ u huF
+    have a2 := hge u huZ
+    omega
+  have hw7 : degIn G F w = 7 := by
+    have a1 := hΔ w hwF
+    have a2 := hge w hwZ
+    omega
+  obtain ⟨a, haQ1, hay, ha6⟩ := exists_low_of_k4R hF hΔ hT hQ1F hQ1
+    (fun v hv => hge v (mem_union_left _ hv)) (fun v hv => hrm v (mem_union_left _ hv)) hy1
+  have haZ : a ∈ Q1 ∪ Q2 := mem_union_left _ haQ1
+  have hnot12 : ∀ x, x ∈ Q1 → x ∈ Q2 → x = y := fun x hx1 hx2 => by
+    have hm : x ∈ Q1 ∩ Q2 := mem_inter.mpr ⟨hx1, hx2⟩
+    rw [hint] at hm
+    exact mem_singleton.mp hm
+  have hau : a ≠ u := fun e => hu6 (by rw [← e]; exact ha6)
+  have haw : a ≠ w := fun e => hw6 (by rw [← e]; exact ha6)
+  have huy : u ≠ y := fun e =>
+    hnadj (hQ2.1 (mem_coe.mpr (by rw [e]; exact hy2)) (mem_coe.mpr hw) huw)
+  obtain ⟨u', hu'Q1, hu'y, hu'a, hu'u⟩ : ∃ v ∈ Q1, v ≠ y ∧ v ≠ a ∧ v ≠ u := by
+    have hpos : 0 < (((Q1.erase y).erase a).erase u).card := by
+      have c1 := card_erase_of_mem hy1
+      have c2 := card_erase_of_mem (mem_erase.mpr ⟨hay, haQ1⟩)
+      have c3 := card_erase_of_mem (mem_erase.mpr ⟨Ne.symm hau, mem_erase.mpr ⟨huy, hu⟩⟩)
+      have c4 := hQ1.2
+      omega
+    obtain ⟨v, hv⟩ := card_pos.mp hpos
+    have hv1 := mem_erase.mp hv
+    have hv2 := mem_erase.mp hv1.2
+    have hv3 := mem_erase.mp hv2.2
+    exact ⟨v, hv3.2, hv3.1, hv2.1, hv1.1⟩
+  have haQ2 : a ∉ Q2 := fun h' => hay (hnot12 a haQ1 h')
+  have hu'Q2 : u' ∉ Q2 := fun h' => hu'y (hnot12 u' hu'Q1 h')
+  have hu'Z : u' ∈ Q1 ∪ Q2 := mem_union_left _ hu'Q1
+  have dZ : ∀ v, degIn G F v = 7 → (anchors G (F \ (Q1 ∪ Q2)) v).card = 3 →
+      degIn G (Q1 ∪ Q2) v ≤ 4 := fun v h7 h3 => by
+    have e := degIn_sdiff_add (G := G) hZF v
+    have rr : degIn G (F \ (Q1 ∪ Q2)) v = (anchors G (F \ (Q1 ∪ Q2)) v).card := rfl
+    omega
+  have hnadj' : ¬ G.Adj u' w := by
+    intro hadj
+    have hle : (insert u' (insert a (Q2.erase w))).card ≤ degIn G (Q1 ∪ Q2) w :=
+      card_le_degIn (fun x hx => by
+        rcases mem_insert.mp hx with e | hx
+        · rw [e]; exact hu'Z
+        · rcases mem_insert.mp hx with e | hx
+          · rw [e]; exact haZ
+          · exact mem_union_right _ (mem_erase.mp hx).2)
+        (fun x hx => by
+        rcases mem_insert.mp hx with e | hx
+        · rw [e]; exact hadj.symm
+        · rcases mem_insert.mp hx with e | hx
+          · rw [e]; exact (hjoin a haZ ha6 w hwZ haw).symm
+          · exact hQ2.1 (mem_coe.mpr hw) (mem_coe.mpr (mem_erase.mp hx).2)
+              (Ne.symm (mem_erase.mp hx).1))
+    have c1 : (insert u' (insert a (Q2.erase w))).card = (insert a (Q2.erase w)).card + 1 :=
+      card_insert_of_notMem (fun h' => (mem_insert.mp h').elim hu'a
+        (fun h'' => hu'Q2 (mem_erase.mp h'').2))
+    have c2 : (insert a (Q2.erase w)).card = (Q2.erase w).card + 1 :=
+      card_insert_of_notMem (fun h' => haQ2 (mem_erase.mp h').2)
+    have c3 := card_erase_of_mem hw
+    have c4 := hQ2.2
+    have c5 := dZ w hw7 hB
+    omega
+  have hu'w : u' ≠ w := fun e => hu'Q2 (by rw [e]; exact hw)
+  rcases gap_pairR ih hF hΔ hT hy1 hy2 hQ1F hQ2F hint hQ1 hQ2 hrm hjoin hu'Q1 hw hu'w hnadj'
+    with hK | ⟨hA', -, hdA'B, hclA'B⟩
+  · exact hK
+  exfalso
+  have hmem : ∀ (v p : V), p ∈ anchors G (F \ (Q1 ∪ Q2)) v →
+      p ∈ F ∧ p ∉ Q1 ∪ Q2 ∧ G.Adj v p := fun v p hp =>
+    ⟨(mem_sdiff.mp (mem_anchors.mp hp).1).1, (mem_sdiff.mp (mem_anchors.mp hp).1).2,
+      (mem_anchors.mp hp).2⟩
+  by_cases hsub : anchors G (F \ (Q1 ∪ Q2)) u' ⊆ anchors G (F \ (Q1 ∪ Q2)) u
+  · have hEq : anchors G (F \ (Q1 ∪ Q2)) u' = anchors G (F \ (Q1 ∪ Q2)) u := eq_of_subset_of_card_le hsub (by omega)
+    exact block_false hΔ hT (O := anchors G (F \ (Q1 ∪ Q2)) u) (B := anchors G (F \ (Q1 ∪ Q2)) w) (s := u) (t := u')
+      (fun p hp => (hmem u p hp).1) (fun p hp => (hmem w p hp).1) huF (hQ1F hu'Q1)
+      (Ne.symm hu'u) hA hB hdAB (fun h' => (hmem u u h').2.1 huZ)
+      (fun h' => (hmem w u h').2.1 huZ) (fun h' => (hmem u u' h').2.1 hu'Z)
+      (fun h' => (hmem w u' h').2.1 hu'Z)
+      (fun p hp q hq hpq => hclAB p (mem_union_left _ hp) q (mem_union_left _ hq) hpq)
+      (fun p hp q hq => hclAB p (mem_union_left _ hp) q (mem_union_right _ hq)
+        (fun e => Finset.disjoint_left.mp hdAB hp (by rw [e]; exact hq)))
+      (fun p hp => (hmem u p hp).2.2.symm)
+      (fun p hp => (hmem u' p (by rw [hEq]; exact hp)).2.2.symm)
+      (exists_removable_outside hF huF (hrm u huZ) (dZ u hu7 hA)
+        (fun p hp q hq hpq => hclAB p (mem_union_left _ hp) q (mem_union_left _ hq) hpq))
+  · obtain ⟨x0, hx0, hx0n⟩ := not_subset.mp hsub
+    have hx0w : x0 ∉ anchors G (F \ (Q1 ∪ Q2)) w := fun h' => Finset.disjoint_left.mp hdA'B hx0 h'
+    exact block_false hΔ hT (O := anchors G (F \ (Q1 ∪ Q2)) w) (B := anchors G (F \ (Q1 ∪ Q2)) u) (s := w) (t := x0)
+      (fun p hp => (hmem w p hp).1) (fun p hp => (hmem u p hp).1) hwF (hmem u' x0 hx0).1
+      (fun e => (hmem u' x0 hx0).2.1 (by rw [← e]; exact hwZ)) hB hA hdAB.symm
+      (fun h' => (hmem w w h').2.1 hwZ) (fun h' => (hmem u w h').2.1 hwZ) hx0w hx0n
+      (fun p hp q hq hpq => hclAB p (mem_union_right _ hp) q (mem_union_right _ hq) hpq)
+      (fun p hp q hq => hclAB p (mem_union_right _ hp) q (mem_union_left _ hq)
+        (fun e => Finset.disjoint_left.mp hdAB hq (by rw [← e]; exact hp)))
+      (fun p hp => (hmem w p hp).2.2.symm)
+      (fun p hp => hclA'B p (mem_union_right _ hp) x0 (mem_union_left _ hx0)
+        (fun e => hx0w (by rw [← e]; exact hp)))
+      (exists_removable_outside hF hwF (hrm w hwZ) (dZ w hw7 hB)
+        (fun p hp q hq hpq => hclAB p (mem_union_right _ hp) q (mem_union_right _ hq) hpq))
+
+/-- Rabern's theorem at seven colours for removable vertices, by induction on the size. -/
+theorem rabern_removable_aux : ∀ (n : ℕ) (G : SimpleGraph V) [DecidableRel G.Adj]
+    (F : Finset V), F.card ≤ n → ¬ ColOn G F 6 → (∃ v ∈ F, ColOn G (F.erase v) 6) →
+    (∀ u ∈ F, degIn G F u ≤ 7) →
+    (∀ x ∈ F, ∀ y ∈ F, ∀ z ∈ F, G.Adj x y → G.Adj y z → G.Adj x z →
+      ColOn G (F.erase x) 6 → ColOn G (F.erase y) 6 → ColOn G (F.erase z) 6 →
+      degIn G F x = 7 → degIn G F y = 7 → degIn G F z = 7 → False) →
+    ∃ Q ⊆ F, G.IsNClique 7 Q := by
+  intro n
+  induction n with
+  | zero =>
+    intro G inst F hn hF _ _ _
+    exact (hF (colOn_of_card_le (by omega))).elim
+  | succ n ih =>
+    intro G inst F hn hF hrem hΔ hT
+    obtain ⟨y, Q1, Q2, hy1, hy2, hQ1F, hQ2F, hint, hQ1, hQ2, -, hrm, hjoin⟩ :=
+      exists_low_joinedR hF hrem hΔ hT
+    by_cases hall : ∀ u ∈ Q1, ∀ w ∈ Q2, u ≠ w → G.Adj u w
+    · have hZc : G.IsClique ((Q1 ∪ Q2 : Finset V) : Set V) := by
+        intro p hp q hq hpq
+        rcases mem_union.mp (mem_coe.mp hp) with hp1 | hp2
+        · rcases mem_union.mp (mem_coe.mp hq) with hq1 | hq2
+          · exact hQ1.1 (mem_coe.mpr hp1) (mem_coe.mpr hq1) hpq
+          · exact hall p hp1 q hq2 hpq
+        · rcases mem_union.mp (mem_coe.mp hq) with hq1 | hq2
+          · exact (hall q hq1 p hp2 (Ne.symm hpq)).symm
+          · exact hQ2.1 (mem_coe.mpr hp2) (mem_coe.mpr hq2) hpq
+      have hcard : (Q1 ∪ Q2).card = 7 := by
+        have e1 := card_union_add_card_inter Q1 Q2
+        rw [hint, card_singleton, hQ1.2, hQ2.2] at e1
+        omega
+      exact ⟨Q1 ∪ Q2, union_subset hQ1F hQ2F, hZc, hcard⟩
+    · push Not at hall
+      obtain ⟨u, hu, w, hw, huw, hnadj⟩ := hall
+      exact gap_falseR (by
+        intro G' inst' F' hlt
+        exact ih G' F' (by omega)) hF hΔ hT hy1 hy2 hQ1F hQ2F hint hQ1 hQ2 hrm hjoin hu hw huw
+        hnadj
+
+/-- **Rabern's theorem at seven colours, for removable vertices.**  Let `F` be not 6-colourable,
+with a vertex whose removal leaves it 6-colourable, and every vertex with at most seven neighbours
+in `F`.  If no three pairwise adjacent vertices have seven neighbours in `F` each and can each be
+removed leaving `F` 6-colourable, then `F` contains a `K₇`. -/
+theorem rabernSeven_removable (G : SimpleGraph V) [DecidableRel G.Adj] (F : Finset V)
+    (hF : ¬ ColOn G F 6) (hrem : ∃ v ∈ F, ColOn G (F.erase v) 6)
+    (hΔ : ∀ u ∈ F, degIn G F u ≤ 7)
+    (hT : ∀ x ∈ F, ∀ y ∈ F, ∀ z ∈ F, G.Adj x y → G.Adj y z → G.Adj x z →
+      ColOn G (F.erase x) 6 → ColOn G (F.erase y) 6 → ColOn G (F.erase z) 6 →
+      degIn G F x = 7 → degIn G F y = 7 → degIn G F z = 7 → False) :
+    ∃ Q ⊆ F, G.IsNClique 7 Q :=
+  rabern_removable_aux F.card G F le_rfl hF hrem hΔ hT
+
+/-- **The obstruction to `K₇` is a triangle of movable vertices.**  In a graph with no `K₇`, at
+every optimal `(6, 2)` state there are three pairwise adjacent vertices of `A + h` with exactly
+seven neighbours in `A + h`, each of which can be removed leaving `A + h` 6-colourable (so each is
+the hole of an optimal state, by `Opt.six_two_of_high`). -/
+theorem Opt.six_two_movable_triangle (hU : Crit G 8 U) (hΔ : ∀ v, G.degree v ≤ 9)
+    (hK : G.CliqueFree 7) (ho : Opt G 6 2 U h A R) :
+    ∃ x ∈ insert h A, ∃ y ∈ insert h A, ∃ z ∈ insert h A, G.Adj x y ∧ G.Adj y z ∧ G.Adj x z ∧
+      ColOn G ((insert h A).erase x) 6 ∧ ColOn G ((insert h A).erase y) 6 ∧
+      ColOn G ((insert h A).erase z) 6 ∧ degIn G (insert h A) x = 7 ∧
+      degIn G (insert h A) y = 7 ∧ degIn G (insert h A) z = 7 := by
+  by_contra hex
+  have hF : ¬ ColOn G (insert h A) 6 := ho.1.not_colOn_left hU rfl
+  have hrem : ∃ v ∈ insert h A, ColOn G ((insert h A).erase v) 6 :=
+    ⟨h, mem_insert_self h A, by rw [erase_insert ho.1.notMem_left]; exact ho.1.2.2.2.1⟩
+  obtain ⟨Q, -, hQ⟩ := rabernSeven_removable G (insert h A) hF hrem
+    (fun u hu => ho.six_two_degIn_J_le hU hΔ hu)
+    (fun x hx y hy z hz a1 a2 a3 c1 c2 c3 e1 e2' e3 =>
+      hex ⟨x, hx, y, hy, z, hz, a1, a2, a3, c1, c2, c3, e1, e2', e3⟩)
+  exact hK Q hQ
+
+/-- **`K₇`, or a triangle of movable vertices.**  If every degree is at most nine and `G` is not
+8-colourable, then `G` contains a `K₇`, or some 8-critical set has at every optimal `(6, 2)` state
+three pairwise adjacent vertices with exactly seven neighbours in `A + h`, each of which can be
+made the hole. -/
+theorem k7_or_movable_triangle (hΔ : ∀ v, G.degree v ≤ 9) (hno : ¬ G.Colorable 8) :
+    (∃ Q : Finset V, G.IsNClique 7 Q) ∨
+      ∃ U : Finset V, Crit G 8 U ∧ ∀ (h : V) (A R : Finset V), Opt G 6 2 U h A R →
+        ∃ x ∈ insert h A, ∃ y ∈ insert h A, ∃ z ∈ insert h A, G.Adj x y ∧ G.Adj y z ∧
+          G.Adj x z ∧ ColOn G ((insert h A).erase x) 6 ∧ ColOn G ((insert h A).erase y) 6 ∧
+          ColOn G ((insert h A).erase z) 6 ∧ degIn G (insert h A) x = 7 ∧
+          degIn G (insert h A) y = 7 ∧ degIn G (insert h A) z = 7 := by
+  rcases Classical.em (∃ Q : Finset V, G.IsNClique 7 Q) with hQ | hQ
+  · exact Or.inl hQ
+  · right
+    have hK : G.CliqueFree 7 := fun Q hQ' => hQ ⟨Q, hQ'⟩
+    rw [← colOn_univ_iff] at hno
+    obtain ⟨U, -, hU⟩ := exists_crit univ hno
+    exact ⟨U, hU, fun h A R ho => ho.six_two_movable_triangle hU hΔ hK⟩
+
 end BK9.Split

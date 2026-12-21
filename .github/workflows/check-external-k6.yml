@@ -130,6 +130,9 @@ jobs:
           #print axioms BK9.Split.exists_low_joinedR
           #print axioms BK9.Split.Opt.six_two_shapes
           #print axioms BK9.Split.k7_or_movable
+          #print axioms BK9.Split.rabernSeven_removable
+          #print axioms BK9.Split.Opt.six_two_movable_triangle
+          #print axioms BK9.Split.k7_or_movable_triangle
           LEAN
           set -o pipefail
           lake build BK9.Split 2>&1 | tail -150
