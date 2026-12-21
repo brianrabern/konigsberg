@@ -2868,4 +2868,71 @@ theorem exists_low_clique (g : Minimum G) :
         exact ⟨G', inst', hmin, hle.trans hle', hlow⟩
   exact key _ G g rfl
 
+/-- Every vertex of a minimum-order counterexample has degree at least 8. -/
+theorem eight_le_degree (g : Minimum G) (v : V) : 8 ≤ G.degree v :=
+  (g.crit.le_degIn (mem_univ v)).trans (degIn_le_degree univ v)
+
+/-- A vertex of an 8-clique has a neighbour outside it. -/
+theorem out_card_pos (g : Minimum G) {Q : Finset V} (hQ : G.IsNClique 8 Q) {q : V} (hq : q ∈ Q) :
+    1 ≤ (univ.filter fun x => x ∉ Q ∧ G.Adj q x).card := by
+  have hsub : G.neighborFinset q ⊆ Q.erase q ∪ (univ.filter fun x => x ∉ Q ∧ G.Adj q x) := by
+    intro x hx
+    rw [SimpleGraph.mem_neighborFinset] at hx
+    by_cases hxQ : x ∈ Q
+    · exact mem_union_left _ (mem_erase.mpr ⟨fun e => G.ne_of_adj hx e.symm, hxQ⟩)
+    · exact mem_union_right _ (mem_filter.mpr ⟨mem_univ _, hxQ, hx⟩)
+  have h1 := card_le_card hsub
+  have h2 := card_union_le (Q.erase q) (univ.filter fun x => x ∉ Q ∧ G.Adj q x)
+  have h3 := card_erase_of_mem hq
+  have h4 := hQ.2
+  have h5 := eight_le_degree g q
+  rw [SimpleGraph.card_neighborFinset_eq_degree] at h1
+  omega
+
+/-- **At most seven vertices of degree 8 in the normal form.**  If the vertices of degree at most 8
+are pairwise adjacent, there are at most seven of them: eight would form an 8-clique whose vertices
+each have exactly one outside neighbour, against `low_unique`. -/
+theorem low_card_le_seven (g : Minimum G)
+    (hlow : ∀ u v, u ≠ v → G.degree u ≤ 8 → G.degree v ≤ 8 → G.Adj u v) :
+    (univ.filter fun v => G.degree v ≤ 8).card ≤ 7 := by
+  by_contra hcon
+  have h8 : 8 ≤ (univ.filter fun v => G.degree v ≤ 8).card := by omega
+  obtain ⟨L, hLsub, hLc⟩ := exists_subset_card_eq h8
+  have hL : G.IsNClique 8 L := by
+    refine ⟨fun a ha b hb hab => ?_, hLc⟩
+    exact hlow a b hab (mem_filter.mp (hLsub (mem_coe.mp ha))).2
+      (mem_filter.mp (hLsub (mem_coe.mp hb))).2
+  obtain ⟨q₁, hq₁, q₂, hq₂, hne⟩ := one_lt_card.mp (by omega : 1 < L.card)
+  have hone : ∀ q ∈ L, ∃ x, (univ.filter fun x => x ∉ L ∧ G.Adj q x) = {x} := by
+    intro q hq
+    have hpos := out_card_pos g hL hq
+    have hsub : L.erase q ∪ (univ.filter fun x => x ∉ L ∧ G.Adj q x) ⊆ G.neighborFinset q := by
+      intro x hx
+      rw [SimpleGraph.mem_neighborFinset]
+      rcases mem_union.mp hx with h | h
+      · exact hL.1 (mem_coe.mpr hq) (mem_coe.mpr (mem_erase.mp h).2)
+          (fun e => (mem_erase.mp h).1 e.symm)
+      · exact (mem_filter.mp h).2.2
+    have hdisj : Disjoint (L.erase q) (univ.filter fun x => x ∉ L ∧ G.Adj q x) := by
+      rw [disjoint_left]
+      intro x hx hx'
+      exact (mem_filter.mp hx').2.1 (mem_erase.mp hx).2
+    have h1 := card_le_card hsub
+    rw [card_union_of_disjoint hdisj, card_erase_of_mem hq, hLc,
+      SimpleGraph.card_neighborFinset_eq_degree] at h1
+    have h2 : G.degree q ≤ 8 := (mem_filter.mp (hLsub hq)).2
+    exact card_eq_one.mp (by omega)
+  obtain ⟨x₁, o₁⟩ := hone q₁ hq₁
+  obtain ⟨x₂, o₂⟩ := hone q₂ hq₂
+  exact hne (low_unique g hL hq₁ hq₂ o₁ o₂)
+
+/-- **Normal form with a count.**  Above any minimum-order counterexample on the same vertices there
+is one in which the vertices of degree below 9 are pairwise adjacent and number at most seven. -/
+theorem exists_nearly_regular (g : Minimum G) :
+    ∃ (G' : SimpleGraph V) (_ : DecidableRel G'.Adj), Minimum G' ∧ G ≤ G' ∧
+      (∀ u v, u ≠ v → G'.degree u ≤ 8 → G'.degree v ≤ 8 → G'.Adj u v) ∧
+      (univ.filter fun v => G'.degree v ≤ 8).card ≤ 7 := by
+  obtain ⟨G', inst, hmin, hle, hlow⟩ := exists_low_clique g
+  exact ⟨G', inst, hmin, hle, hlow, low_card_le_seven hmin hlow⟩
+
 end BK9.Reverse.Eight
