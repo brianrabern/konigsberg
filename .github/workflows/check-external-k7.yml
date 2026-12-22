@@ -197,7 +197,7 @@ jobs:
         working-directory: ext/proofs/k7-minimum
         run: |
           cp ../../../ours/ext-additions/Outside.lean Seven/Outside.lean
-          grep -nE "\\bsorry\\b|\\badmit\\b|^\\s*axiom\\b|native_decide" Seven/Outside.lean || echo "(no sorry in Outside.lean)"
+          grep -nE "\bsorry\b|\badmit\b|^\s*axiom\b|native_decide" Seven/Outside.lean || echo "(no sorry in Outside.lean)"
           cat > OutsideAudit.lean <<'LEAN'
           import Seven.Outside
           #print axioms BK9.Reverse.Eight.colorable_of_marked
