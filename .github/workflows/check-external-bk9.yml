@@ -1,0 +1,119 @@
+name: check external BK9 proof (full statement)
+
+# Builds a third-party Lean proof at a fixed commit on a clean runner.
+# Read-only token, no secrets; the code is fetched by hash and never run anywhere else.
+# The package's own verify.sh is not run; we build, run its audit file, and then check
+# our own restatement of the theorem in Mathlib terms.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [check-cvlessis-k6]
+    paths:
+      - '.github/workflows/check-external-bk9.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: fetch the proof at commit 1428277 (brianrabern/bkdb, main, author Cheeto Fingers)
+        run: |
+          git init -q ext
+          cd ext
+          git fetch -q --depth 1 https://github.com/brianrabern/bkdb 14282775d9fd543876f60144c2921e6cb6237d28
+          git checkout -q FETCH_HEAD
+          git log -1 --format='%H %an %ad %s'
+          cd proofs/bk9
+          find . -name "*.lean" | wc -l
+          cat $(find . -name "*.lean") | wc -l
+          find . -name "*.lean" -print0 | sort -z | xargs -0 sha256sum | sha256sum
+          cat lean-toolchain
+      - name: scan the sources for ways around the kernel
+        working-directory: ext/proofs/bk9
+        run: |
+          echo "lines that mention sorry, axiom, native_decide, unsafe, extern, eval, elab, IO (comments included):"
+          grep -rnE "\bsorry\b|\badmit\b|^\s*axiom\b|native_decide|ofReduceBool|reduceBool|\bunsafe\b|implemented_by|@\[extern|\bopaque\b|#eval|run_cmd|run_elab|run_meta|\binitialize\b|IO\.|Process|\belab\b|skipKernelTC|unsafeCast" --include=*.lean . || echo "(none)"
+          echo "macros and syntax extensions:"
+          grep -rnE "^\s*(local |scoped )?(macro|syntax|notation|infix|prefix|postfix)\b|macro_rules|declare_syntax" --include=*.lean . || echo "(none)"
+          echo "options:"
+          grep -rhoE "set_option [A-Za-z_.]+ [A-Za-z0-9]+" --include=*.lean . | sort | uniq -c || true
+          echo "lakefile, without the list of roots:"
+          grep -vE '^\s*"[A-Za-z0-9_.]+",?\s*$' lakefile.toml
+      - name: install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Mathlib cache
+        working-directory: ext/proofs/bk9
+        run: |
+          lake exe cache get
+      - name: build the whole package
+        working-directory: ext/proofs/bk9
+        run: |
+          set -o pipefail
+          nproc
+          time lake build 2>&1 | tail -40
+      - name: their statement and axiom audit
+        working-directory: ext/proofs/bk9
+        run: |
+          set -o pipefail
+          lake env lean Audit.lean | tee audit.out
+          echo "AUDIT lines: $(grep -c 'depends on axioms' audit.out)"
+          if grep -q sorryAx audit.out; then echo "AUDIT: sorryAx FOUND"; exit 1; fi
+          echo "AUDIT: no sorryAx"
+          echo "AUDIT axioms used anywhere: $(grep 'depends on axioms' audit.out | sed 's/.*axioms: //' | tr -d '[]' | tr ',' '\n' | sed 's/ //g' | sort -u | tr '\n' ' ')"
+      - name: our own statement check (core and Mathlib names only)
+        working-directory: ext/proofs/bk9
+        run: |
+          cat > Ours.lean <<'LEAN'
+          import BorodinKostochka
+
+          /-- Restated by us.  The degree bound is written with core `Nat.le` and raw numerals, so that no
+          instance or notation defined in the checked package can change its meaning. -/
+          theorem ours_bk9 (V : Type) [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+              (degree : ∀ v : V, Nat.le (SimpleGraph.degree G v) (nat_lit 9))
+              (free : SimpleGraph.CliqueFree G (nat_lit 9)) :
+              SimpleGraph.Colorable G (nat_lit 8) :=
+            BK9.borodin_kostochka_nine V G degree free
+
+          /-- The same with the usual notation. -/
+          theorem ours_bk9_usual {V : Type} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
+              (degree : ∀ v, G.degree v ≤ 9) (free : G.CliqueFree 9) : G.Colorable 8 :=
+            BK9.borodin_kostochka_nine V G degree free
+
+          /-- Any finite vertex type in any universe, no decidability assumed. -/
+          theorem ours_bk9_finite {V : Type*} [Finite V] (G : SimpleGraph V)
+              (degree : ∀ v, (G.neighborSet v).ncard ≤ 9) (free : G.CliqueFree 9) : G.Colorable 8 :=
+            BK9.borodin_kostochka_nine_finite G degree free
+
+          #print axioms ours_bk9
+          #print axioms ours_bk9_usual
+          #print axioms ours_bk9_finite
+          #print axioms BK9.borodin_kostochka_nine
+          #print axioms BK9.no_order_minimum
+          #check @ours_bk9
+          #print BK9.Statement
+          #print SimpleGraph.Colorable
+          #print SimpleGraph.CliqueFree
+          #print SimpleGraph.degree
+          LEAN
+          set -o pipefail
+          lake env lean Ours.lean 2>&1 | tee ours.out
+          if grep -q sorryAx ours.out; then echo "OURS: sorryAx FOUND"; exit 1; fi
+          if grep -qE "^Ours.lean:[0-9]+:[0-9]+: error" ours.out; then echo "OURS: errors"; exit 1; fi
+          grep -q "'ours_bk9' depends on axioms: \[propext, Classical.choice, Quot.sound\]" ours.out && echo "OURS: statement check passed, standard axioms only"
+      - name: replay the compiled proofs with the toolchain's checker, if it is present
+        working-directory: ext/proofs/bk9
+        continue-on-error: true
+        run: |
+          bin="$(lean --print-prefix)/bin"
+          ls "$bin"
+          if [ -x "$bin/leanchecker" ]; then
+            time lake env "$bin/leanchecker" BorodinKostochka 2>&1 | tail -20 && echo "REPLAY: leanchecker finished"
+          else
+            echo "REPLAY: no leanchecker in this toolchain"
+          fi
