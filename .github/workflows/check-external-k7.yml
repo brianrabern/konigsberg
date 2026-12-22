@@ -16,6 +16,7 @@ on:
       - 'ext-additions/NamedFive.lean'
       - 'ext-additions/NamedExterior.lean'
       - 'ext-additions/Outside.lean'
+      - 'ext-additions/Skeleton.lean'
 
 permissions:
   contents: read
@@ -218,3 +219,27 @@ jobs:
           lake env lean OutsideAudit.lean | tee outside.out
           if grep -q sorryAx outside.out; then echo "OUTSIDE: sorryAx FOUND"; exit 1; fi
           echo "OUTSIDE: $(grep -c 'depends on axioms' outside.out) theorems audited"
+
+      - name: the proof skeleton as one theorem (Seven/Skeleton.lean)
+        working-directory: ext/proofs/k7-minimum
+        run: |
+          cp ../../../ours/ext-additions/Skeleton.lean Seven/Skeleton.lean
+          grep -nE "\bsorry\b|\badmit\b|^\s*axiom\b|native_decide" Seven/Skeleton.lean || echo "(no sorry in Skeleton.lean)"
+          cat > SkeletonAudit.lean <<'LEAN'
+          import Seven.Skeleton
+          #print axioms BK9.Reverse.Eight.statement_iff_goals
+          #print axioms BK9.Reverse.Eight.statement_of_goals
+          #print axioms BK9.Reverse.Eight.excludes_eight_of_goalA
+          #print axioms BK9.Reverse.Eight.excludes_seven_of_goalB
+          #print axioms BK9.Reverse.Eight.goalB_of_forall
+          #print BK9.Reverse.Eight.GoalA
+          #print BK9.Reverse.Eight.GoalB
+          #print BK9.Reverse.Eight.GoodEight
+          #print BK9.Reverse.Eight.GoodSeven
+          #check @BK9.Reverse.Eight.statement_iff_goals
+          LEAN
+          set -o pipefail
+          lake build Seven.Skeleton 2>&1 | tail -60
+          lake env lean SkeletonAudit.lean | tee skeleton.out
+          if grep -q sorryAx skeleton.out; then echo "SKELETON: sorryAx FOUND"; exit 1; fi
+          echo "SKELETON: $(grep -c 'depends on axioms' skeleton.out) theorems audited"
