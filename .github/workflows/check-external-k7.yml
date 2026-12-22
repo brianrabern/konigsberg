@@ -14,6 +14,7 @@ on:
       - 'ext-additions/Named.lean'
       - 'ext-additions/NamedBrooks.lean'
       - 'ext-additions/NamedFive.lean'
+      - 'ext-additions/NamedExterior.lean'
 
 permissions:
   contents: read
@@ -174,3 +175,19 @@ jobs:
           lake env lean NamedFiveAudit.lean | tee namedfive.out
           if grep -q sorryAx namedfive.out; then echo "NAMEDFIVE: sorryAx FOUND"; exit 1; fi
           echo "NAMEDFIVE: $(grep -c 'depends on axioms' namedfive.out) theorems audited"
+      - name: a 5-clique outside an 8-clique (Seven/NamedExterior.lean)
+        working-directory: ext/proofs/k7-minimum
+        run: |
+          cp ../../../ours/ext-additions/NamedExterior.lean Seven/NamedExterior.lean
+          grep -nE "\bsorry\b|\badmit\b|^\s*axiom\b|native_decide" Seven/NamedExterior.lean || echo "(no sorry in NamedExterior.lean)"
+          cat > NamedExteriorAudit.lean <<'LEAN'
+          import Seven.NamedExterior
+          #print axioms BK9.Reverse.Named.exterior_five
+          #print axioms BK9.Reverse.Named.exterior_five_minimum
+          #check @BK9.Reverse.Named.exterior_five
+          LEAN
+          set -o pipefail
+          lake build Seven.NamedExterior 2>&1 | tail -80
+          lake env lean NamedExteriorAudit.lean | tee namedexterior.out
+          if grep -q sorryAx namedexterior.out; then echo "NAMEDEXTERIOR: sorryAx FOUND"; exit 1; fi
+          echo "NAMEDEXTERIOR: $(grep -c 'depends on axioms' namedexterior.out) theorems audited"
