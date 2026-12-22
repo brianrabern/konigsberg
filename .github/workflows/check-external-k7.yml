@@ -15,6 +15,7 @@ on:
       - 'ext-additions/NamedBrooks.lean'
       - 'ext-additions/NamedFive.lean'
       - 'ext-additions/NamedExterior.lean'
+      - 'ext-additions/Outside.lean'
 
 permissions:
   contents: read
@@ -191,3 +192,22 @@ jobs:
           lake env lean NamedExteriorAudit.lean | tee namedexterior.out
           if grep -q sorryAx namedexterior.out; then echo "NAMEDEXTERIOR: sorryAx FOUND"; exit 1; fi
           echo "NAMEDEXTERIOR: $(grep -c 'depends on axioms' namedexterior.out) theorems audited"
+
+      - name: seven colours outside an 8-clique (Seven/Outside.lean)
+        working-directory: ext/proofs/k7-minimum
+        run: |
+          cp ../../../ours/ext-additions/Outside.lean Seven/Outside.lean
+          grep -nE "\\bsorry\\b|\\badmit\\b|^\\s*axiom\\b|native_decide" Seven/Outside.lean || echo "(no sorry in Outside.lean)"
+          cat > OutsideAudit.lean <<'LEAN'
+          import Seven.Outside
+          #print axioms BK9.Reverse.Eight.colorable_of_marked
+          #print axioms BK9.Reverse.Eight.not_six_of_two_contacts
+          #print axioms BK9.Reverse.Eight.outside_needs_seven
+          #check @BK9.Reverse.Eight.not_six_of_two_contacts
+          #check @BK9.Reverse.Eight.outside_needs_seven
+          LEAN
+          set -o pipefail
+          lake build Seven.Outside 2>&1 | tail -80
+          lake env lean OutsideAudit.lean | tee outside.out
+          if grep -q sorryAx outside.out; then echo "OUTSIDE: sorryAx FOUND"; exit 1; fi
+          echo "OUTSIDE: $(grep -c 'depends on axioms' outside.out) theorems audited"
