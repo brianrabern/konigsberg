@@ -203,8 +203,13 @@ jobs:
           #print axioms BK9.Reverse.Eight.colorable_of_marked
           #print axioms BK9.Reverse.Eight.not_six_of_two_contacts
           #print axioms BK9.Reverse.Eight.outside_needs_seven
+          #print axioms BK9.Reverse.Eight.exists_far_contacts
+          #print axioms BK9.Reverse.Eight.outside_minus_two_not_six
+          #print axioms BK9.Reverse.Eight.outside_not_six
           #check @BK9.Reverse.Eight.not_six_of_two_contacts
           #check @BK9.Reverse.Eight.outside_needs_seven
+          #check @BK9.Reverse.Eight.outside_minus_two_not_six
+          #check @BK9.Reverse.Eight.outside_not_six
           LEAN
           set -o pipefail
           lake build Seven.Outside 2>&1 | tail -80

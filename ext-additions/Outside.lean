@@ -223,4 +223,99 @@ theorem outside_needs_seven (g : Minimum G) {Q : Finset V} (hQ : G.IsNClique 8 Q
   exact card_le_one.mp (le_one_of_eight g hQ hv) p (mem_filter.mpr ⟨hp, hpv.symm⟩) p'
     (mem_filter.mpr ⟨hp', hp'v.symm⟩)
 
+/-- **Two contacts of different vertices of an 8-clique that are not adjacent exist.**  Otherwise one
+contact of each vertex gives a second 8-clique, and a further contact has seven neighbours in it. -/
+theorem exists_far_contacts (g : Minimum G) {Q : Finset V} (hQ : G.IsNClique 8 Q) :
+    ∃ q₀ ∈ Q, ∃ q₁ ∈ Q, q₀ ≠ q₁ ∧ ∃ x₀, x₀ ∉ Q ∧ ∃ x₁, x₁ ∉ Q ∧
+      G.Adj q₀ x₀ ∧ G.Adj q₁ x₁ ∧ ¬ G.Adj x₀ x₁ := by
+  by_contra hno
+  have H : ∀ q₀ ∈ Q, ∀ q₁ ∈ Q, q₀ ≠ q₁ → ∀ x₀, x₀ ∉ Q → ∀ x₁, x₁ ∉ Q →
+      G.Adj q₀ x₀ → G.Adj q₁ x₁ → G.Adj x₀ x₁ := by
+    intro q₀ hq₀ q₁ hq₁ hne x₀ hx₀ x₁ hx₁ a₀ a₁
+    by_contra hna
+    exact hno ⟨q₀, hq₀, q₁, hq₁, hne, x₀, hx₀, x₁, hx₁, a₀, a₁, hna⟩
+  have hex : ∀ q ∈ Q, ∃ x, x ∉ Q ∧ G.Adj q x := by
+    intro q hq
+    obtain ⟨x, hx⟩ := card_pos.mp (out_card_pos g hQ hq)
+    rw [mem_filter] at hx
+    exact ⟨x, hx.2.1, hx.2.2⟩
+  choose! c hc using hex
+  -- a vertex outside `Q` is adjacent to at most one vertex of `Q`
+  have one : ∀ v, v ∉ Q → ∀ p ∈ Q, ∀ p' ∈ Q, G.Adj p v → G.Adj p' v → p = p' := by
+    intro v hv p hp p' hp' hpv hp'v
+    exact card_le_one.mp (le_one_of_eight g hQ hv) p (mem_filter.mpr ⟨hp, hpv.symm⟩) p'
+      (mem_filter.mpr ⟨hp', hp'v.symm⟩)
+  have cinj : ∀ q ∈ Q, ∀ q' ∈ Q, c q = c q' → q = q' := by
+    intro q hq q' hq' h
+    exact one (c q) (hc q hq).1 q hq q' hq' (hc q hq).2 (by rw [h]; exact (hc q' hq').2)
+  have hQ' : G.IsNClique 8 (Q.image c) := by
+    refine ⟨?_, ?_⟩
+    · intro a ha b hb hab
+      rw [mem_coe, mem_image] at ha hb
+      obtain ⟨q, hq, rfl⟩ := ha
+      obtain ⟨q', hq', rfl⟩ := hb
+      have hqq : q ≠ q' := fun h => hab (by rw [h])
+      exact H q hq q' hq' hqq (c q) (hc q hq).1 (c q') (hc q' hq').1 (hc q hq).2 (hc q' hq').2
+    · rw [card_image_of_injOn, hQ.card_eq]
+      intro q hq q' hq' h
+      exact cinj q (mem_coe.mp hq) q' (mem_coe.mp hq') h
+  -- some vertex of `Q` has a second contact
+  have hsecond : ∃ q ∈ Q, ∃ y, y ∉ Q ∧ G.Adj q y ∧ y ≠ c q := by
+    by_contra hnone
+    have hall : ∀ q ∈ Q, ∀ y, y ∉ Q → G.Adj q y → y = c q := by
+      intro q hq y hy hqy
+      by_contra hyc
+      exact hnone ⟨q, hq, y, hy, hqy, hyc⟩
+    have hfil : ∀ q ∈ Q, (univ.filter fun x => x ∉ Q ∧ G.Adj q x) = {c q} := by
+      intro q hq
+      ext x
+      rw [mem_filter, mem_singleton]
+      constructor
+      · rintro ⟨-, hxQ, hadj⟩
+        exact hall q hq x hxQ hadj
+      · intro h
+        rw [h]
+        exact ⟨mem_univ _, (hc q hq).1, (hc q hq).2⟩
+    obtain ⟨a, ha, b, hb, hab⟩ := one_lt_card.mp (by rw [hQ.card_eq]; omega : 1 < Q.card)
+    exact hab (low_unique g hQ ha hb (hfil a ha) (hfil b hb))
+  obtain ⟨q, hq, y, hy, hqy, hyc⟩ := hsecond
+  have hyQ' : y ∉ Q.image c := by
+    intro hmem
+    obtain ⟨q', hq', h⟩ := mem_image.mp hmem
+    have hqq : q' = q := one y hy q' hq' q hq (by rw [← h]; exact (hc q' hq').2) hqy
+    exact hyc (by rw [← h, hqq])
+  have hQe : 1 < (Q.erase q).card := by
+    rw [card_erase_of_mem hq, hQ.card_eq]
+    omega
+  obtain ⟨a, ha, b, hb, hab⟩ := one_lt_card.mp hQe
+  rw [mem_erase] at ha hb
+  have hya : G.Adj y (c a) :=
+    H q hq a ha.2 (fun h => ha.1 h.symm) y hy (c a) (hc a ha.2).1 hqy (hc a ha.2).2
+  have hyb : G.Adj y (c b) :=
+    H q hq b hb.2 (fun h => hb.1 h.symm) y hy (c b) (hc b hb.2).1 hqy (hc b hb.2).2
+  have hcab : c a = c b :=
+    card_le_one.mp (le_one_of_eight g hQ' hyQ') (c a)
+      (mem_filter.mpr ⟨mem_image_of_mem c ha.2, hya⟩) (c b)
+      (mem_filter.mpr ⟨mem_image_of_mem c hb.2, hyb⟩)
+  exact hab (cinj a ha.2 b hb.2 hcab)
+
+/-- **The outside of an 8-clique of a minimum-order counterexample is not 6-colourable**, and stays
+so after two suitable vertices are removed. -/
+theorem outside_minus_two_not_six (g : Minimum G) {Q : Finset V} (hQ : G.IsNClique 8 Q) :
+    ∃ x₀ x₁, x₀ ∉ Q ∧ x₁ ∉ Q ∧ ¬ G.Adj x₀ x₁ ∧ ∀ γ : V → Fin 6,
+      ∃ u v, u ∉ Q ∧ v ∉ Q ∧ u ≠ x₀ ∧ u ≠ x₁ ∧ v ≠ x₀ ∧ v ≠ x₁ ∧ G.Adj u v ∧ γ u = γ v := by
+  obtain ⟨q₀, h₀, q₁, h₁, hne, x₀, hx₀, x₁, hx₁, a₀, a₁, hx⟩ := exists_far_contacts g hQ
+  refine ⟨x₀, x₁, hx₀, hx₁, hx, fun γ => ?_⟩
+  by_contra hno
+  refine outside_needs_seven g hQ h₀ h₁ hne hx₀ hx₁ a₀ a₁ hx γ ?_
+  intro u v hu hv hu0 hu1 hv0 hv1 huv heq
+  exact hno ⟨u, v, hu, hv, hu0, hu1, hv0, hv1, huv, heq⟩
+
+/-- **The outside of an 8-clique of a minimum-order counterexample is not 6-colourable.** -/
+theorem outside_not_six (g : Minimum G) {Q : Finset V} (hQ : G.IsNClique 8 Q) (γ : V → Fin 6) :
+    ∃ u v, u ∉ Q ∧ v ∉ Q ∧ G.Adj u v ∧ γ u = γ v := by
+  obtain ⟨x₀, x₁, -, -, -, h⟩ := outside_minus_two_not_six g hQ
+  obtain ⟨u, v, hu, hv, -, -, -, -, huv, heq⟩ := h γ
+  exact ⟨u, v, hu, hv, huv, heq⟩
+
 end BK9.Reverse.Eight
