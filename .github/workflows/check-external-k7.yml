@@ -235,6 +235,10 @@ jobs:
           #print axioms BK9.Reverse.Eight.excludes_eight_of_goalA
           #print axioms BK9.Reverse.Eight.excludes_seven_of_goalB
           #print axioms BK9.Reverse.Eight.goalB_of_forall
+          #print axioms BK9.Reverse.Eight.goodEight_of_spread
+          #print axioms BK9.Reverse.Eight.goodSeven_of_spread
+          #print axioms BK9.Reverse.Eight.goalA_of_spread
+          #print axioms BK9.Reverse.Eight.goalB_of_spread
           #print BK9.Reverse.Eight.GoalA
           #print BK9.Reverse.Eight.GoalB
           #print BK9.Reverse.Eight.GoodEight

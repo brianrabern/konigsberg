@@ -128,4 +128,73 @@ theorem goalB_of_forall
   obtain ⟨Q, hQ⟩ := minimum_seven g
   exact ⟨Q, hQ, h W F g hfree Q hQ⟩
 
+/-! ## The spread criterion: sharper targets that imply the two goals -/
+
+/-- If the colouring is proper outside an 8-set `Q` and every colour is seen by at most six
+vertices of `Q`, the colouring is good.  (Both failure patterns need a colour seen by seven.) -/
+theorem goodEight_of_spread {Q : Finset V} (hcard : Q.card = 8) (φ : V → Fin 8)
+    (hφ : ∀ u v, u ∉ Q → v ∉ Q → G.Adj u v → φ u ≠ φ v)
+    (hs : ∀ c : Fin 8, (Q.filter fun q => c ∈ Attach.seen G Q φ q).card ≤ 6) :
+    GoodEight G Q φ := by
+  unfold GoodEight
+  refine ⟨hφ, ?_, ?_⟩
+  · rintro ⟨a, ha⟩
+    have h : Q.filter (fun q => a ∈ Attach.seen G Q φ q) = Q := filter_true_of_mem ha
+    have h2 := hs a
+    rw [h, hcard] at h2
+    omega
+  · rintro ⟨S, hS, hS7, C, hC2, hC⟩
+    obtain ⟨a, haC⟩ : C.Nonempty := card_pos.mp (by omega)
+    have hsub : S ⊆ Q.filter (fun q => a ∈ Attach.seen G Q φ q) := by
+      intro q hq
+      rw [mem_filter]
+      exact ⟨hS hq, by rw [hC q hq]; exact haC⟩
+    have h1 := card_le_card hsub
+    have h2 := hs a
+    omega
+
+/-- The same at a 7-set: every colour seen by at most five vertices of `Q` is enough. -/
+theorem goodSeven_of_spread {Q : Finset V} (hcard : Q.card = 7) (φ : V → Fin 8)
+    (hφ : ∀ u v, u ∉ Q → v ∉ Q → G.Adj u v → φ u ≠ φ v)
+    (hs : ∀ c : Fin 8, (Q.filter fun q => c ∈ Attach.seen G Q φ q).card ≤ 5) :
+    GoodSeven G Q φ := by
+  unfold GoodSeven
+  refine ⟨hφ, ?_, ?_⟩
+  · rintro ⟨a, b, -, hab⟩
+    have h : Q.filter (fun q => a ∈ Attach.seen G Q φ q) = Q :=
+      filter_true_of_mem fun q hq => (hab q hq).1
+    have h2 := hs a
+    rw [h, hcard] at h2
+    omega
+  · rintro ⟨S, hS, hS6, C, hC3, hC⟩
+    obtain ⟨a, haC⟩ : C.Nonempty := card_pos.mp (by omega)
+    have hsub : S ⊆ Q.filter (fun q => a ∈ Attach.seen G Q φ q) := by
+      intro q hq
+      rw [mem_filter]
+      exact ⟨hS hq, by rw [hC q hq]; exact haC⟩
+    have h1 := card_le_card hsub
+    have h2 := hs a
+    omega
+
+/-- **Goal A′ implies Goal A.**  Goal A′: some 8-clique and some 8-colouring of the rest in which
+every colour is seen by at most six vertices of the clique. -/
+theorem goalA_of_spread
+    (h : ∀ (W : Type) [Fintype W] [DecidableEq W] (F : SimpleGraph W) [DecidableRel F.Adj],
+      Minimum F → ¬ F.CliqueFree 8 → ∃ Q, F.IsNClique 8 Q ∧ ∃ φ : W → Fin 8,
+        (∀ u v, u ∉ Q → v ∉ Q → F.Adj u v → φ u ≠ φ v) ∧
+        ∀ c : Fin 8, (Q.filter fun q => c ∈ Attach.seen F Q φ q).card ≤ 6) : GoalA := by
+  intro W _ _ F _ g hfree
+  obtain ⟨Q, hQ, φ, hφ, hs⟩ := h W F g hfree
+  exact ⟨Q, hQ, φ, goodEight_of_spread hQ.card_eq φ hφ hs⟩
+
+/-- **Goal B′ implies Goal B**, with five in place of six. -/
+theorem goalB_of_spread
+    (h : ∀ (W : Type) [Fintype W] [DecidableEq W] (F : SimpleGraph W) [DecidableRel F.Adj],
+      Minimum F → F.CliqueFree 8 → ∃ Q, F.IsNClique 7 Q ∧ ∃ φ : W → Fin 8,
+        (∀ u v, u ∉ Q → v ∉ Q → F.Adj u v → φ u ≠ φ v) ∧
+        ∀ c : Fin 8, (Q.filter fun q => c ∈ Attach.seen F Q φ q).card ≤ 5) : GoalB := by
+  intro W _ _ F _ g hfree
+  obtain ⟨Q, hQ, φ, hφ, hs⟩ := h W F g hfree
+  exact ⟨Q, hQ, φ, goodSeven_of_spread hQ.card_eq φ hφ hs⟩
+
 end BK9.Reverse.Eight
