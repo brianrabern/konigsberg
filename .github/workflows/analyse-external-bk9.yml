@@ -47,6 +47,8 @@ jobs:
                 s == "congr_simp" || s.startsWith "eq_" || s.startsWith "match_" || s.startsWith "proof_"
             | _ => false
 
+          def visible (n : Name) : Bool := n.getRoot == `BK9 && !n.isInternal && !autoSuffix n
+
           def reach (env : Environment) (root : Name) : NameSet := Id.run do
             let mut seen : NameSet := {}
             let mut stack : Array Name := #[root]
@@ -60,66 +62,44 @@ jobs:
                   if !seen.contains m then stack := stack.push m
             return seen
 
+          /-- Visible project constants used by `n`, looking through hidden project constants. -/
+          def directDeps (env : Environment) (n : Name) : List Name := Id.run do
+            let mut out : NameSet := {}
+            let mut seen : NameSet := {}
+            let mut stack : Array Name := #[]
+            if let some ci := env.find? n then
+              stack := ci.getUsedConstantsAsSet.toList.toArray
+            while !stack.isEmpty do
+              let m := stack.back!
+              stack := stack.pop
+              if seen.contains m then continue
+              seen := seen.insert m
+              if m.getRoot == `BK9 then
+                if visible m then
+                  out := out.insert m
+                else if let some ci := env.find? m then
+                  for k in ci.getUsedConstantsAsSet.toList do
+                    if !seen.contains k then stack := stack.push k
+            return out.toList
+
           #eval show CoreM Unit from do
             let env ← getEnv
             let main := reach env `BK9.borodin_kostochka_nine
-            let cs : Array (Name × Bool) := env.constants.fold (fun acc n ci =>
-              if n.getRoot == `BK9 && !n.isInternal && !autoSuffix n then
-                match ci with
-                | .thmInfo _ => acc.push (n, true)
-                | .defnInfo _ => acc.push (n, false)
-                | _ => acc
-              else acc) (#[] : Array (Name × Bool))
-            IO.println s!"TOTAL theorems {(cs.filter fun p => p.2).size} definitions {(cs.filter fun p => !p.2).size}"
-            IO.println s!"USEDBYMAIN theorems {(cs.filter fun p => p.2 && main.contains p.1).size} definitions {(cs.filter fun p => !p.2 && main.contains p.1).size}"
-            let mut tab : Std.HashMap Name (Nat × Nat × Nat × Nat) := {}
-            for (n, isThm) in cs do
+            let nodes : Array Name := (main.toList.filter visible).toArray
+            let mut idx : Std.HashMap Name Nat := {}
+            for i in [0:nodes.size] do
+              idx := idx.insert nodes[i]! i
+            IO.println s!"NODES {nodes.size}"
+            for i in [0:nodes.size] do
+              let n := nodes[i]!
+              let kind := match env.find? n with
+                | some (.thmInfo _) => "T"
+                | some (.defnInfo _) => "D"
+                | _ => "O"
               let m := (← findModuleOf? n).getD `_main
-              let u := if main.contains n then 1 else 0
-              let (a, b, c, d) := tab.getD m (0, 0, 0, 0)
-              if isThm then
-                tab := tab.insert m (a + 1, b + u, c, d)
-              else
-                tab := tab.insert m (a, b, c + 1, d + u)
-            for (m, (a, b, c, d)) in tab.toList do
-              IO.println s!"MOD {m} {a} {b} {c} {d}"
-            let roots : List Name := [
-              `BK9.V3.Tips.one_missing, `BK9.V3.Tips.Display.partial_contacts,
-              `BK9.V3.CriticalOn.non_ore_bound, `BK9.V3.CriticalOn.ore_iff, `BK9.V3.CriticalOn.density_bound,
-              `BK9.V3.Partition.filled_exists, `BK9.V3.Histories.compulsory_maximum,
-              `BK9.V3.Partition.joint_exists, `BK9.V3.Static.impossible,
-              `BK9.V3.Partition.Joint.all_witnesses, `BK9.V3.Slots.MovingFamily.exists_small,
-              `BK9.V3.ProtectedReduction.order_bound,
-              `BK9.V3.Partition.MovingSystem.exists_of_minimum,
-              `BK9.V3.Partition.MovingSystem.later_comparisons, `BK9.V3.Partition.MovingSystem.label_tests,
-              `BK9.V3.Partition.MovingSystem.reentry, `BK9.V3.Partition.MovingSystem.display_inputs,
-              `BK9.V3.Partition.MovingSystem.partner_unique, `BK9.V3.Slots.MovingFamily.impossible,
-              `BK9.no_order_minimum, `BK9.exists_mule, `BK9.Reverse.minimum_of_mule,
-              `BK9.K6Free.k6free_colorable, `BK9.Reverse.minimum_seven, `BK9.Reverse.seven_of_minimum_order,
-              `BK9.Reverse.remaining]
-            for r in roots do
-              if (env.find? r).isSome then
-                let s := reach env r
-                let k := (cs.filter fun p => p.2 && s.contains p.1).size
-                IO.println s!"CONE {r} theorems {k} usedByMain {main.contains r}"
-              else
-                IO.println s!"CONE {r} MISSING"
-            for r in [`BK9.no_order_minimum, `BK9.V3.Slots.MovingFamily.impossible,
-                `BK9.V3.Partition.MovingSystem.exists_of_minimum, `BK9.Reverse.minimum_of_mule] do
-              if let some ci := env.find? r then
-                let ds := ci.getUsedConstantsAsSet.toList.filter fun n => n.getRoot == `BK9 && !n.isInternal
-                IO.println s!"DIRECT {r}: {ds}"
-            let unusedThms := (cs.filter fun p => p.2 && !main.contains p.1).map (·.1)
-            IO.println s!"UNUSED count {unusedThms.size}"
-            for n in unusedThms.toList.take 400 do
-              IO.println s!"UNUSED {n}"
-
-          #check @BK9.V3.Slots.MovingFamily.impossible
-          #check @BK9.V3.Partition.MovingSystem.exists_of_minimum
-          #check @BK9.V3.CriticalOn.density_bound
-          #check @BK9.V3.Static.impossible
-          #check @BK9.V3.Partition.filled_exists
-          #check @BK9.V3.Partition.joint_exists
+              IO.println s!"N {i} {kind} {m} {n}"
+              let ds := (directDeps env n).filterMap fun d => idx.get? d
+              IO.println s!"E {i} {" ".intercalate (ds.map toString)}"
           LEAN
           set -o pipefail
-          lake env lean Deps.lean 2>&1 | tee deps.out | head -1500
+          lake env lean Deps.lean 2>&1 | tee deps.out | head -30000
