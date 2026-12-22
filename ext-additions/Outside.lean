@@ -484,4 +484,120 @@ theorem not_six_of_shared_contact {Q : Finset V} (hcard : Q.card = 7)
     obtain ⟨p, hpS, hpx⟩ := blind
     exact hpx (F0 p (by rw [hC p hpS, ← hC s hsS]; exact F0' s hsx))
 
+/-! ## Seven colours do not suffice either, when all contacts of one clique vertex are marked -/
+
+/-- **Outside `Q`, without an independent set `Z` that contains every outside neighbour of some
+`q₀ ∈ Q`, is seen by a second vertex `q₁` of `Q` and is not seen by a third vertex `p` of `Q`, seven
+colours do not suffice.**  No minimality.  Proof: colour `Z` with 0 and the rest with 1,…,7.  Then
+`q₀` sees only 0, so a colour seen by all of `Q` would be 0, which `p` does not see; and seven
+vertices seeing the same two colours cannot include `q₀`, so they include both `q₁` and `p`. -/
+theorem not_seven_of_full_mark {Q : Finset V} (hcard : Q.card = 8)
+    (hout : ∀ q ∈ Q, (univ.filter fun x => x ∉ Q ∧ G.Adj q x).card ≤ 2)
+    (hG : ¬ G.Colorable 8) (Z : Finset V) (hZ : ∀ a ∈ Z, ∀ b ∈ Z, ¬ G.Adj a b)
+    {q₀ q₁ p x₀ x₁ : V} (h₀ : q₀ ∈ Q) (h₁ : q₁ ∈ Q) (hne : q₀ ≠ q₁) (hp : p ∈ Q)
+    (hfull : ∀ v, v ∉ Q → G.Adj q₀ v → v ∈ Z)
+    (hx₀Q : x₀ ∉ Q) (a₀ : G.Adj q₀ x₀)
+    (hx₁Q : x₁ ∉ Q) (hx₁ : x₁ ∈ Z) (a₁ : G.Adj q₁ x₁)
+    (hpz : ∀ z ∈ Z, ¬ G.Adj p z) (γ : V → Fin 7)
+    (hγ : ∀ u v, u ∉ Q → v ∉ Q → u ∉ Z → v ∉ Z → G.Adj u v → γ u ≠ γ v) : False := by
+  obtain ⟨f, hf8, e1, e2⟩ : ∃ f : V → ℕ, (∀ v, f v < 8) ∧ (∀ v, v ∈ Z → f v = 0) ∧
+      (∀ v, v ∉ Z → f v = (γ v).val + 1) := by
+    refine ⟨fun v => if v ∈ Z then 0 else (γ v).val + 1, ?_, ?_, ?_⟩
+    · intro v
+      have hlt := (γ v).isLt
+      dsimp only
+      split_ifs <;> omega
+    · intro v h
+      dsimp only
+      rw [if_pos h]
+    · intro v h
+      dsimp only
+      rw [if_neg h]
+  obtain ⟨φ, hval⟩ : ∃ φ : V → Fin 8, ∀ v, (φ v).val = f v :=
+    ⟨fun v => ⟨f v, hf8 v⟩, fun _ => rfl⟩
+  have toF : ∀ {v : V} {c : Fin 8}, φ v = c → f v = c.val := by
+    intro v c h
+    rw [← hval v, h]
+  have ofF : ∀ {v : V} {c : Fin 8}, f v = c.val → φ v = c := by
+    intro v c h
+    exact Fin.ext (by rw [hval v, h])
+  have hφ : ∀ u v, u ∉ Q → v ∉ Q → G.Adj u v → φ u ≠ φ v := by
+    intro u v hu hv huv heq
+    have hf : f u = f v := by rw [← hval u, ← hval v, heq]
+    by_cases cu : u ∈ Z
+    · by_cases cv : v ∈ Z
+      · exact hZ u cu v cv huv
+      · have := e1 u cu
+        have := e2 v cv
+        omega
+    · by_cases cv : v ∈ Z
+      · have := e2 u cu
+        have := e1 v cv
+        omega
+      · have h1 := e2 u cu
+        have h2 := e2 v cv
+        exact hγ u v hu hv cu cv huv (Fin.ext (by omega))
+  have z0 : ((⟨0, by omega⟩ : Fin 8)).val = 0 := rfl
+  have F0 : ∀ q, (⟨0, by omega⟩ : Fin 8) ∈ Attach.seen G Q φ q → ∃ z ∈ Z, G.Adj q z := by
+    intro q hmem
+    obtain ⟨v, hv, hav, hcol⟩ := Attach.mem_seen.mp hmem
+    have hfv : f v = 0 := by rw [toF hcol]
+    by_cases cv : v ∈ Z
+    · exact ⟨v, cv, hav⟩
+    · have := e2 v cv
+      omega
+  have F0' : ∀ q z, z ∉ Q → z ∈ Z → G.Adj q z →
+      (⟨0, by omega⟩ : Fin 8) ∈ Attach.seen G Q φ q := fun q z hzQ hz h =>
+    Attach.mem_seen.mpr ⟨z, hzQ, h, ofF (by rw [z0]; exact e1 z hz)⟩
+  have hq0 : ∀ c ∈ Attach.seen G Q φ q₀, c = (⟨0, by omega⟩ : Fin 8) := by
+    intro c hc
+    obtain ⟨v, hv, hav, hcol⟩ := Attach.mem_seen.mp hc
+    rw [← hcol]
+    exact ofF (by rw [z0]; exact e1 v (hfull v hv hav))
+  have hp0 : (⟨0, by omega⟩ : Fin 8) ∉ Attach.seen G Q φ p := by
+    intro h
+    obtain ⟨z, hz, hadj⟩ := F0 p h
+    exact hpz z hz hadj
+  have hpq : p ≠ q₀ := by
+    intro h
+    exact hp0 (by rw [h]; exact F0' q₀ x₀ hx₀Q (hfull x₀ hx₀Q a₀) a₀)
+  rcases Attach.k8_alternative Q hcard hout φ hφ hG with ⟨a, ha⟩ | ⟨S, hS, hS7, C, hC2, hC⟩
+  · have haz := hq0 a (ha q₀ h₀)
+    exact hp0 (by rw [← haz]; exact ha p hp)
+  · have hq0S : q₀ ∉ S := by
+      intro hin
+      have h1 : Attach.seen G Q φ q₀ ⊆ {(⟨0, by omega⟩ : Fin 8)} := by
+        intro c hc
+        rw [mem_singleton]
+        exact hq0 c hc
+      have h2 := card_le_card h1
+      rw [hC q₀ hin, hC2, card_singleton] at h2
+      omega
+    have hSe : S = Q.erase q₀ := by
+      apply eq_of_subset_of_card_le
+      · intro s hs
+        rw [mem_erase]
+        exact ⟨fun h => hq0S (by rw [← h]; exact hs), hS hs⟩
+      · have hc : (Q.erase q₀).card = 7 := by rw [card_erase_of_mem h₀, hcard]
+        omega
+    have hq1S : q₁ ∈ S := by
+      rw [hSe, mem_erase]
+      exact ⟨hne.symm, h₁⟩
+    have hpS : p ∈ S := by
+      rw [hSe, mem_erase]
+      exact ⟨hpq, hp⟩
+    exact hp0 (by rw [hC p hpS, ← hC q₁ hq1S]; exact F0' q₁ x₁ hx₁Q hx₁ a₁)
+
+/-- The same for an 8-clique of a minimum-order counterexample. -/
+theorem outside_minus_mark_not_seven (g : Minimum G) {Q : Finset V} (hQ : G.IsNClique 8 Q)
+    (Z : Finset V) (hZ : ∀ a ∈ Z, ∀ b ∈ Z, ¬ G.Adj a b)
+    {q₀ q₁ p x₀ x₁ : V} (h₀ : q₀ ∈ Q) (h₁ : q₁ ∈ Q) (hne : q₀ ≠ q₁) (hp : p ∈ Q)
+    (hfull : ∀ v, v ∉ Q → G.Adj q₀ v → v ∈ Z)
+    (hx₀Q : x₀ ∉ Q) (a₀ : G.Adj q₀ x₀)
+    (hx₁Q : x₁ ∉ Q) (hx₁ : x₁ ∈ Z) (a₁ : G.Adj q₁ x₁)
+    (hpz : ∀ z ∈ Z, ¬ G.Adj p z) (γ : V → Fin 7)
+    (hγ : ∀ u v, u ∉ Q → v ∉ Q → u ∉ Z → v ∉ Z → G.Adj u v → γ u ≠ γ v) : False :=
+  not_seven_of_full_mark hQ.card_eq (fun q hq => out_card_le g.degree_le hQ hq) g.not_colorable Z hZ
+    h₀ h₁ hne hp hfull hx₀Q a₀ hx₁Q hx₁ a₁ hpz γ hγ
+
 end BK9.Reverse.Eight
