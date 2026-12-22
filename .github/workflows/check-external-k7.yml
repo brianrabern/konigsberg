@@ -17,7 +17,7 @@ on:
       - 'ext-additions/NamedExterior.lean'
       - 'ext-additions/Outside.lean'
       - 'ext-additions/Skeleton.lean'
-      - 'ext-additions/Split.lean'
+      - 'ext-additions/TwoSides.lean'
 
 permissions:
   contents: read
@@ -252,13 +252,13 @@ jobs:
           if grep -q sorryAx skeleton.out; then echo "SKELETON: sorryAx FOUND"; exit 1; fi
           echo "SKELETON: $(grep -c 'depends on axioms' skeleton.out) theorems audited"
 
-      - name: the two-sides route, top level (Seven/Split.lean)
+      - name: the two-sides route, top level (Seven/TwoSides.lean)
         working-directory: ext/proofs/k7-minimum
         run: |
-          cp ../../../ours/ext-additions/Split.lean Seven/Split.lean
-          grep -nE "\bsorry\b|\badmit\b|^\s*axiom\b|native_decide" Seven/Split.lean || echo "(no sorry in Split.lean)"
+          cp ../../../ours/ext-additions/TwoSides.lean Seven/TwoSides.lean
+          grep -nE "\bsorry\b|\badmit\b|^\s*axiom\b|native_decide" Seven/TwoSides.lean || echo "(no sorry in TwoSides.lean)"
           cat > SplitAudit.lean <<'LEAN'
-          import Seven.Split
+          import Seven.TwoSides
           #print axioms BK9.Reverse.Eight.colorable_eight_of_split
           #print axioms BK9.Reverse.Eight.exists_bad_side
           #print axioms BK9.Reverse.Eight.statement_of_split
@@ -267,7 +267,7 @@ jobs:
           #check @BK9.Reverse.Eight.statement_iff_split
           LEAN
           set -o pipefail
-          lake build Seven.Split 2>&1 | tail -60
+          lake build Seven.TwoSides 2>&1 | tail -60
           lake env lean SplitAudit.lean | tee split.out
           if grep -q sorryAx split.out; then echo "SPLIT: sorryAx FOUND"; exit 1; fi
           echo "SPLIT: $(grep -c 'depends on axioms' split.out) theorems audited"
