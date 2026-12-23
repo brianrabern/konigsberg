@@ -1,0 +1,121 @@
+name: ranges for pruning the external BK9 proof
+
+# Builds bkdb 1428277 (proofs/bk9) on a clean runner and prints, for every project declaration,
+# its source range, whether the three final statements depend on it, and what it depends on.
+# Read-only token, no secrets.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [check-cvlessis-k6]
+    paths:
+      - '.github/workflows/ranges-external-bk9.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: fetch the proof at commit 1428277
+        run: |
+          git init -q ext
+          cd ext
+          git fetch -q --depth 1 https://github.com/brianrabern/bkdb 14282775d9fd543876f60144c2921e6cb6237d28
+          git checkout -q FETCH_HEAD
+      - name: install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Mathlib cache and build
+        working-directory: ext/proofs/bk9
+        run: |
+          lake exe cache get > /dev/null 2>&1
+          set -o pipefail
+          lake build 2>&1 | tail -3
+      - name: declaration ranges and dependencies
+        working-directory: ext/proofs/bk9
+        run: |
+          cat > Ranges.lean <<'LEAN'
+          import BorodinKostochka
+          open Lean
+
+          def libRoots : List Name :=
+            [`Init, `Lean, `Std, `Mathlib, `Batteries, `Aesop, `Qq, `ProofWidgets, `Plausible,
+             `ImportGraph, `LeanSearchClient, `Lake, `Archive, `Counterexamples]
+
+          def reachMany (env : Environment) (roots : List Name) : NameSet := Id.run do
+            let mut seen : NameSet := {}
+            let mut stack : Array Name := roots.toArray
+            while !stack.isEmpty do
+              let n := stack.back!
+              stack := stack.pop
+              if seen.contains n then continue
+              seen := seen.insert n
+              if let some ci := env.find? n then
+                for m in ci.getUsedConstantsAsSet.toList do
+                  if !seen.contains m then stack := stack.push m
+            return seen
+
+          partial def ownerOf (ranged : NameSet) (n : Name) : Option Name :=
+            if ranged.contains n then some n else
+              match n with
+              | .anonymous => none
+              | _ => ownerOf ranged n.getPrefix
+
+          #eval show CoreM Unit from do
+            let env ← getEnv
+            let all : Array Name := env.constants.fold (fun acc n _ => acc.push n) #[]
+            let mut proj : Array (Name × Name) := #[]
+            for n in all do
+              if let some m ← findModuleOf? n then
+                if !libRoots.contains m.getRoot then proj := proj.push (n, m)
+            IO.println s!"PROJECT {proj.size}"
+            let main := reachMany env [`BK9.borodin_kostochka_nine, `BK9.borodin_kostochka_nine_finite,
+              `BK9.nine_clique_of_chromaticNumber]
+            let mut ranged : NameSet := {}
+            let mut idx : Std.HashMap Name Nat := {}
+            let mut info : Array String := #[]
+            for (n, m) in proj do
+              if let some r ← findDeclarationRanges? n then
+                let kind := match env.find? n with
+                  | some (.thmInfo _) => "T"
+                  | some (.defnInfo _) => "D"
+                  | some (.opaqueInfo _) => "D"
+                  | _ => "O"
+                idx := idx.insert n info.size
+                ranged := ranged.insert n
+                info := info.push s!"{kind} {m} {r.range.pos.line} {r.range.endPos.line} {n}"
+            let mut used : Array Bool := Array.replicate info.size false
+            let mut deps : Array NameSet := Array.replicate info.size {}
+            let mut forced : NameSet := {}
+            let mut orphans := 0
+            for (n, _) in proj do
+              let o := ownerOf ranged n
+              let us : List Name := match env.find? n with
+                | some ci => ci.getUsedConstantsAsSet.toList
+                | none => []
+              match o with
+              | some o =>
+                let i := idx[o]!
+                if main.contains n then used := used.set! i true
+                let mut s := deps[i]!
+                for u in us do
+                  if let some p := ownerOf ranged u then
+                    if p != o then s := s.insert p
+                deps := deps.set! i s
+              | none =>
+                orphans := orphans + 1
+                if orphans ≤ 200 then IO.println s!"X {if main.contains n then 1 else 0} {n}"
+                for u in us do
+                  if let some p := ownerOf ranged u then forced := forced.insert p
+            IO.println s!"ORPHANS {orphans}"
+            IO.println s!"K {" ".intercalate (forced.toList.map fun p => toString idx[p]!)}"
+            for i in [0:info.size] do
+              IO.println s!"R {i} {if used[i]! then 1 else 0} {info[i]!}"
+              IO.println s!"E {i} {" ".intercalate (deps[i]!.toList.map fun p => toString idx[p]!)}"
+          LEAN
+          set -o pipefail
+          lake env lean Ranges.lean 2>&1 | tee ranges.out | head -60000
