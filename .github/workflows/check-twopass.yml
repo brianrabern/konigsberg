@@ -1,0 +1,57 @@
+name: check TwoPass.lean of bkdb (another contributor's standalone Lean file)
+
+# Compiles research/orientation/TwoPass.lean of brianrabern/bkdb at a fixed commit with the Lean
+# toolchain of proofs/bk9-core. No Mathlib, no lake build. Read-only token, no secrets; the commit is
+# fetched by hash.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [check-cvlessis-k6]
+    paths:
+      - '.github/workflows/check-twopass.yml'
+
+permissions:
+  contents: read
+
+env:
+  BKDB_COMMIT: c4cc672bf9013735259fc2d8775706b8b5f836df
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: fetch
+        run: |
+          git init -q ext
+          cd ext
+          git fetch -q --depth 1 https://github.com/brianrabern/bkdb c4cc672bf9013735259fc2d8775706b8b5f836df
+          git checkout -q FETCH_HEAD
+          git log --oneline -1
+          cat proofs/bk9-core/lean-toolchain
+          grep -nE "\bsorry\b|\badmit\b|^\s*axiom\b|native_decide" research/orientation/TwoPass.lean || echo "(no sorry)"
+          grep -c "" research/orientation/TwoPass.lean
+          sha256sum research/orientation/TwoPass.lean
+      - name: install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: compile
+        working-directory: ext/proofs/bk9-core
+        run: |
+          cp ../../research/orientation/TwoPass.lean TwoPassCheck.lean
+          cat >> TwoPassCheck.lean <<'LEAN'
+
+          #print axioms BKOrientation.balance
+          #check @BKOrientation.balance
+          #check @BKOrientation.twoPass
+          #check @BKOrientation.exchange
+          LEAN
+          set +e
+          lean TwoPassCheck.lean > tp.out 2>&1
+          echo "LEAN EXIT $?"
+          grep -v "^$" tp.out | head -80
+          if grep -q sorryAx tp.out; then echo "TWOPASS: sorryAx FOUND"; exit 1; fi
+          if grep -q ": error" tp.out; then echo "TWOPASS: errors"; exit 1; fi
+          echo "TWOPASS: compiled"
