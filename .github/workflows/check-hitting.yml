@@ -1,0 +1,64 @@
+name: check Hitting.lean (hitting lemma and the unconditional bridge, Mathlib only)
+
+# Compiles ext-additions/Transversal.lean against the Mathlib version pinned by the external package
+# (brianrabern/bkdb at 6a0f0b3, proofs/k7-minimum) without building that package.
+# Read-only token, no secrets; the external commit is fetched by hash and used only for its
+# toolchain file and manifest.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [check-cvlessis-k6]
+    paths:
+      - '.github/workflows/check-hitting.yml'
+      - 'ext-additions/Hitting.lean'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: fetch the package at commit 6a0f0b3 (toolchain and Mathlib version)
+        run: |
+          git init -q ext
+          cd ext
+          git fetch -q --depth 1 https://github.com/brianrabern/bkdb 6a0f0b3c6b5dae5353c32441fbcb7e7a6ec3db81
+          git checkout -q FETCH_HEAD
+          cat proofs/k7-minimum/lean-toolchain
+      - uses: actions/checkout@v4
+        with:
+          path: ours
+          persist-credentials: false
+      - name: install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Mathlib cache
+        working-directory: ext/proofs/k7-minimum
+        run: |
+          lake exe cache get
+      - name: compile and audit Transversal + Bridge + Hitting as one file
+        working-directory: ext/proofs/k7-minimum
+        run: |
+          D=../../../ours/ext-additions
+          { cat $D/Transversal.lean; grep -v "^import " $D/Bridge.lean; grep -v "^import " $D/Hitting.lean; } > HitCheck.lean
+          grep -nE "\bsorry\b|\badmit\b|^\s*axiom\b|native_decide" HitCheck.lean || echo "(no sorry)"
+          grep -c "" HitCheck.lean
+          cat >> HitCheck.lean <<'LEAN'
+
+          #print axioms BK9.Transversal.independent_transversal
+          #print axioms BK9.Hit.hitting
+          #print axioms BK9.Bridge.all_of_nine
+          #check @BK9.Hit.hitting
+          #check @BK9.Bridge.all_of_nine
+          LEAN
+          set +e
+          lake env lean HitCheck.lean > hit.out 2>&1
+          grep -v "warning\|Hint\|deprecated\|^$\|̵" hit.out | head -220
+          if grep -q sorryAx hit.out; then echo "HITTING: sorryAx FOUND"; exit 1; fi
+          if grep -q ": error" hit.out; then echo "HITTING: errors"; exit 1; fi
+          test "$(grep -c "depends on axioms: \[propext, Classical.choice, Quot.sound\]" hit.out)" -ge 3
+          echo "HITTING: audited"
