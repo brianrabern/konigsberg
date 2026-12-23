@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  BKDB_COMMIT: 0824483afb9f6f5f2cb8d5b9c159e6559fdbd0d1
+  BKDB_COMMIT: c8d4eef1e4d7485fb934286d2e9fc2df88d08602
 
 jobs:
   build:
@@ -49,5 +49,5 @@ jobs:
           set -o pipefail
           lake env lean Audit.lean 2>&1 | tee audit.out
           ! grep -q "sorryAx" audit.out
-          test "$(grep -c "depends on axioms: \[propext, Classical.choice, Quot.sound\]" audit.out)" -ge 5
+          test "$(grep -c "depends on axioms: \[propext, Classical.choice, Quot.sound\]" audit.out)" -ge 9
           echo "CORE: audit passed"
