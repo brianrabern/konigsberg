@@ -1,0 +1,72 @@
+name: high cliques search
+
+# Exhaustive SAT search for counterexamples to the high-cliques conjecture (bkdb docs/HIGH_CLIQUES.md)
+# on 17 and 18 vertices. One job per list of clique sizes. Read-only token, no secrets; bkdb is fetched
+# at a fixed commit. A job that ends with "exhausted" and 0 graphs settles its case; "timeout" does not.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/high-cliques-search.yml'
+
+permissions:
+  contents: read
+
+env:
+  BKDB_COMMIT: bd83b2ecf74106bd042c5605820f3723ab490094
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        case:
+          - "17 4,3,1"
+          - "17 3,3,2"
+          - "17 3,3,1,1"
+          - "17 3,2,2,1"
+          - "17 4,4,2"
+          - "17 4,3,3"
+          - "17 4,4,1,1"
+          - "18 4,4"
+          - "18 4,3,1"
+          - "18 4,2,2"
+          - "18 4,2,1,1"
+          - "18 3,3,2"
+          - "18 3,3,1,1"
+          - "18 3,2,2,1"
+          - "18 4,4,2"
+          - "18 4,3,3"
+          - "18 4,4,1,1"
+          - "18 4,3,2,1"
+          - "18 3,3,3,1"
+          - "18 4,2,2,2"
+    steps:
+      - name: fetch
+        run: |
+          git init -q ext
+          cd ext
+          git fetch -q --depth 1 https://github.com/brianrabern/bkdb "$BKDB_COMMIT"
+          git checkout -q FETCH_HEAD
+          git log --oneline -1
+      - name: solver
+        run: pip install --quiet python-sat
+      - name: control (must print 1 graph)
+        working-directory: ext/research/blockers
+        run: |
+          python3 - <<'PY'
+          import high_cliques2 as H
+          st, tried, kc, found = H.search(13, (2, 2), tlimit=300, ore=False, lemmaF=False)
+          print(st, tried, len(found))
+          assert st == "exhausted" and len(found) == 1
+          PY
+      - name: search
+        working-directory: ext/research/blockers
+        run: |
+          set -- ${{ matrix.case }}
+          python3 high_cliques2.py "$1" "$2" 19500 | tee out.txt
+          echo "RESULT: $(grep '^n ' out.txt)"
