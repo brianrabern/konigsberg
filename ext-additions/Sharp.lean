@@ -31,8 +31,9 @@ theorem no_three_far : ∀ a b c : Fin 5, ¬ close a b → ¬ close a c → ¬ c
 def catlin : SimpleGraph (Fin 5 × Fin 3) where
   Adj x y := x ≠ y ∧ close x.1 y.1
   symm := by
-    intro x y h
-    exact ⟨h.1.symm, close_symm _ _ h.2⟩
+    first
+      | exact ⟨fun x y h => ⟨h.1.symm, close_symm _ _ h.2⟩⟩
+      | exact fun x y h => ⟨h.1.symm, close_symm _ _ h.2⟩
   loopless := by
     first
       | exact ⟨fun x h => h.1 rfl⟩

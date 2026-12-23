@@ -63,6 +63,8 @@ jobs:
         run: |
           mkdir -p BrooksLean .lake/build/lib/lean/BrooksLean
           cp ../../../brooks/BrooksLean/*.lean BrooksLean/
+          sed -i 's/^  rw \[two_colorable_iff_forall_loop_even\]$/  refine two_colorable_iff_forall_loop_even.trans ?_/' BrooksLean/OddCycle.lean
+          grep -n 'two_colorable_iff_forall_loop_even' BrooksLean/OddCycle.lean
           set +e
           for f in VertexLemmas OddCycle Brooks; do
             lake env lean BrooksLean/$f.lean -o .lake/build/lib/lean/BrooksLean/$f.olean > b_$f.out 2>&1; rc=$?
