@@ -1,0 +1,53 @@
+name: check the pruned BK9 package (bk9-core)
+
+# Builds proofs/bk9-core of bkdb at the commit named below on a clean runner, reports every error,
+# then audits the three final statements. Read-only token, no secrets.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [check-cvlessis-k6]
+    paths:
+      - '.github/workflows/check-bk9-core.yml'
+
+permissions:
+  contents: read
+
+env:
+  BKDB_COMMIT: 6b2f88cdef86c39fe1c9991996456c10b1fed191
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: fetch
+        run: |
+          git init -q ext
+          cd ext
+          git fetch -q --depth 1 https://github.com/brianrabern/bkdb "$BKDB_COMMIT"
+          git checkout -q FETCH_HEAD
+          find proofs/bk9-core -name '*.lean' | wc -l
+          cat $(find proofs/bk9-core -name '*.lean') | wc -l
+          grep -rnE "\b(sorry|native_decide)\b|^\s*axiom\b" proofs/bk9-core --include=*.lean | grep -v "^\S*:\s*--" | head -20 || true
+      - name: install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Mathlib cache and build
+        working-directory: ext/proofs/bk9-core
+        run: |
+          lake exe cache get > /dev/null 2>&1
+          set +e
+          lake build > build.log 2>&1
+          echo "BUILD EXIT $?"
+          grep -E "^error|: error|✖|Unknown|unknown" build.log | cut -c1-400 | head -300
+          tail -4 build.log
+      - name: audit
+        working-directory: ext/proofs/bk9-core
+        run: |
+          set -o pipefail
+          lake env lean Audit.lean 2>&1 | tee audit.out
+          ! grep -q "sorryAx" audit.out
+          test "$(grep -c "depends on axioms: \[propext, Classical.choice, Quot.sound\]" audit.out)" -ge 3
+          echo "CORE: audit passed"
