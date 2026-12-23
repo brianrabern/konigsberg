@@ -1,0 +1,57 @@
+name: check consequences of BK (full package build)
+
+# Trial before the files go to bkdb: bkdb at a fixed commit, with ext-additions/bk9-consequences copied over
+# proofs/bk9-core, then the same build and axiom audit as bkdb's own workflow. Read-only token, no secrets.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/check-consequences-full.yml'
+      - 'ext-additions/bk9-consequences/**'
+
+permissions:
+  contents: read
+
+env:
+  BKDB_COMMIT: 5956cbbe5cbbde162b2dbcd2928909963a24b14c
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kon
+      - name: fetch and overlay
+        run: |
+          git init -q ext && cd ext
+          git fetch -q --depth 1 https://github.com/brianrabern/bkdb "$BKDB_COMMIT" && git checkout -q FETCH_HEAD
+          cp -r ../kon/ext-additions/bk9-consequences/. proofs/bk9-core/
+          git status --short | head -20
+      - name: install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Mathlib cache and build
+        working-directory: ext/proofs/bk9-core
+        run: |
+          lake exe cache get > /dev/null 2>&1
+          set +e
+          lake build > build.log 2>&1
+          rc=$?
+          grep -E "^error|: error|✖" -A6 build.log | cut -c1-500 | head -150
+          tail -4 build.log
+          if grep -q "declaration uses 'sorry'" build.log; then echo "sorry found"; exit 1; fi
+          exit $rc
+      - name: axiom audit
+        working-directory: ext/proofs/bk9-core
+        run: |
+          set -o pipefail
+          lake env lean Audit.lean 2>&1 | tee audit.out | tail -30
+          ! grep -q "sorryAx" audit.out
+          grep -q "'BK9.borodin_kostochka' depends on axioms: \[propext, Classical.choice, Quot.sound\]" audit.out
+          if grep "depends on axioms" audit.out | sed 's/.*\[//; s/\].*//' | tr ',' '\n' | sed 's/ //g' | sort -u | grep -vxE "propext|Classical\.choice|Quot\.sound"; then exit 1; fi
+          echo "audit passed"
