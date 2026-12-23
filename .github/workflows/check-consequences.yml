@@ -1,0 +1,70 @@
+name: check consequences of BK (Mathlib only)
+
+# Compiles ext-additions/ConsequencesOf.lean and Sharp.lean against the Mathlib of bkdb proofs/bk9-core,
+# and tries the three files of brianrabern/BrooksLean under the same Mathlib. Read-only token, no secrets.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/check-consequences.yml'
+      - 'ext-additions/ConsequencesOf.lean'
+      - 'ext-additions/Sharp.lean'
+
+permissions:
+  contents: read
+
+env:
+  BKDB_COMMIT: 5956cbbe5cbbde162b2dbcd2928909963a24b14c
+  BROOKS_COMMIT: 1d990050d881327fc79dd51e82ba4449b4e2467d
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kon
+      - name: fetch
+        run: |
+          git init -q ext && cd ext
+          git fetch -q --depth 1 https://github.com/brianrabern/bkdb "$BKDB_COMMIT" && git checkout -q FETCH_HEAD
+          cd .. && git init -q brooks && cd brooks
+          git fetch -q --depth 1 https://github.com/brianrabern/BrooksLean "$BROOKS_COMMIT" && git checkout -q FETCH_HEAD
+      - name: install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Mathlib cache
+        working-directory: ext/proofs/bk9-core
+        run: lake exe cache get > /dev/null 2>&1
+      - name: ConsequencesOf
+        working-directory: ext/proofs/bk9-core
+        run: |
+          cp ../../../kon/ext-additions/ConsequencesOf.lean .
+          set +e
+          lake env lean ConsequencesOf.lean > c.out 2>&1; rc=$?
+          cut -c1-600 c.out | head -150
+          echo "CONSEQUENCES EXIT $rc"
+      - name: Sharp
+        if: always()
+        working-directory: ext/proofs/bk9-core
+        run: |
+          cp ../../../kon/ext-additions/Sharp.lean .
+          set +e
+          lake env lean Sharp.lean > s.out 2>&1; rc=$?
+          cut -c1-600 s.out | head -150
+          echo "SHARP EXIT $rc"
+      - name: Brooks under this Mathlib (trial)
+        if: always()
+        working-directory: ext/proofs/bk9-core
+        run: |
+          mkdir -p BrooksLean .lake/build/lib/lean/BrooksLean
+          cp ../../../brooks/BrooksLean/*.lean BrooksLean/
+          set +e
+          for f in VertexLemmas OddCycle Brooks; do
+            lake env lean BrooksLean/$f.lean -o .lake/build/lib/lean/BrooksLean/$f.olean > b_$f.out 2>&1; rc=$?
+            echo "BROOKS $f EXIT $rc"; grep -c ": error" b_$f.out; grep ": error" -A4 b_$f.out | cut -c1-400 | head -60
+          done
