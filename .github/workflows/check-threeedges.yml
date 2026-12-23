@@ -1,0 +1,58 @@
+name: check ThreeEdges.lean of bkdb (another contributor's standalone Lean file)
+
+# Compiles proofs/book/ThreeEdges.lean of brianrabern/bkdb at a fixed commit with the Lean
+# toolchain of proofs/bk9-core. No Mathlib, no lake build. Read-only token, no secrets; the commit is
+# fetched by hash.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [check-cvlessis-k6]
+    paths:
+      - '.github/workflows/check-threeedges.yml'
+
+permissions:
+  contents: read
+
+env:
+  BKDB_COMMIT: c2af939baaa608bad157291db904bb1cd78133eb
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: fetch
+        run: |
+          git init -q ext
+          cd ext
+          git fetch -q --depth 1 https://github.com/brianrabern/bkdb c2af939baaa608bad157291db904bb1cd78133eb
+          git checkout -q FETCH_HEAD
+          git log --oneline -1
+          cat proofs/bk9-core/lean-toolchain
+          grep -nE "\bsorry\b|\badmit\b|^\s*axiom\b|native_decide" proofs/book/ThreeEdges.lean || echo "(no sorry)"
+          grep -c "" proofs/book/ThreeEdges.lean
+          sha256sum proofs/book/ThreeEdges.lean
+      - name: install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: compile
+        working-directory: ext/proofs/bk9-core
+        run: |
+          cp ../book/ThreeEdges.lean ThreeEdgesCheck.lean
+          cat >> ThreeEdgesCheck.lean <<'LEAN'
+
+          #check @ThreeEdges.separation
+          #check @ThreeEdges.no_uncovered
+          #check @ThreeEdges.first_return
+          LEAN
+          set +e
+          lean ThreeEdgesCheck.lean > tp.out 2>&1
+          rc=$?
+          echo "LEAN EXIT $rc"
+          grep -v "^$" tp.out | head -120
+          if grep -q sorryAx tp.out; then echo "THREEEDGES: sorryAx FOUND"; exit 1; fi
+          if grep -q ": error" tp.out; then echo "THREEEDGES: errors"; exit 1; fi
+          if [ "$rc" != "0" ]; then echo "THREEEDGES: nonzero exit"; exit 1; fi
+          echo "THREEEDGES: compiled"
