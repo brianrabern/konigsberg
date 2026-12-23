@@ -72,11 +72,10 @@ jobs:
           mkdir -p /tmp/book
           deps=$(lake env printenv LEAN_PATH)
           export LEAN_PATH="/tmp/book:$deps"
-          echo "LEAN_PATH=$LEAN_PATH" >> "$GITHUB_ENV"
           n=0
           while read -r m; do
             if [ -f "Proof/$m.lean" ]; then echo "name clash with Proof/$m.lean"; exit 1; fi
-            if ! lake env lean -R ../book -o "/tmp/book/$m.olean" "../book/$m.lean" > "/tmp/book/$m.log" 2>&1; then
+            if ! lean -R ../book -o "/tmp/book/$m.olean" "../book/$m.lean" > "/tmp/book/$m.log" 2>&1; then
               echo "FAILED: $m"; head -40 "/tmp/book/$m.log" | cut -c1-400; exit 1
             fi
             if grep -q "declaration uses 'sorry'\|sorryAx" "/tmp/book/$m.log"; then echo "sorry in $m"; exit 1; fi
@@ -106,7 +105,8 @@ jobs:
               logInfo m!"previous theorem {n} in the environment: {env.contains n}"
           LEAN
           set -o pipefail
-          lake env lean /tmp/OurCheck.lean 2>&1 | tee /tmp/our.out
+          export LEAN_PATH="/tmp/book:$(lake env printenv LEAN_PATH)"
+          lean /tmp/OurCheck.lean 2>&1 | tee /tmp/our.out
           ! grep -q "error\|sorryAx" /tmp/our.out
           grep -q "'our_statement' depends on axioms: \[propext, Classical.choice, Quot.sound\]" /tmp/our.out
           echo "RESULT: book proof checked"
