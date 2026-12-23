@@ -1,0 +1,63 @@
+name: check SmallCliques.lean (small cliques of highs, Mathlib only)
+
+# Compiles ext-additions/SmallCliques.lean against the Mathlib version pinned by the external package
+# (brianrabern/bkdb at 6a0f0b3, proofs/k7-minimum) without building that package.
+# Read-only token, no secrets; the external commit is fetched by hash and used only for its
+# toolchain file and manifest.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [check-cvlessis-k6]
+    paths:
+      - '.github/workflows/check-smallcliques.yml'
+      - 'ext-additions/SmallCliques.lean'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: fetch the package at commit 6a0f0b3 (toolchain and Mathlib version)
+        run: |
+          git init -q ext
+          cd ext
+          git fetch -q --depth 1 https://github.com/brianrabern/bkdb 6a0f0b3c6b5dae5353c32441fbcb7e7a6ec3db81
+          git checkout -q FETCH_HEAD
+          cat proofs/k7-minimum/lean-toolchain
+      - uses: actions/checkout@v4
+        with:
+          path: ours
+          persist-credentials: false
+      - name: install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Mathlib cache
+        working-directory: ext/proofs/k7-minimum
+        run: |
+          lake exe cache get
+      - name: compile and audit SmallCliques.lean
+        working-directory: ext/proofs/k7-minimum
+        run: |
+          cp ../../../ours/ext-additions/SmallCliques.lean SmallCheck.lean
+          grep -nE "\bsorry\b|\badmit\b|^\s*axiom\b|native_decide" SmallCheck.lean || echo "(no sorry)"
+          grep -c "" SmallCheck.lean
+          cat >> SmallCheck.lean <<'LEAN'
+
+          #print axioms BK9.SmallCliques.peel
+          #print axioms BK9.SmallCliques.general_recipe
+          #print axioms BK9.SmallCliques.main
+          #print axioms BK9.SmallCliques.four_colourable
+          #check @BK9.SmallCliques.four_colourable
+          LEAN
+          set +e
+          lake env lean SmallCheck.lean > sc.out 2>&1
+          grep -v "warning\|Hint\|deprecated\|^$\|̵" sc.out | head -260
+          if grep -q sorryAx sc.out; then echo "SMALLCLIQUES: sorryAx FOUND"; exit 1; fi
+          if grep -q ": error" sc.out; then echo "SMALLCLIQUES: errors"; exit 1; fi
+          test "$(grep -c "depends on axioms: \[propext, Classical.choice, Quot.sound\]" sc.out)" -ge 4
+          echo "SMALLCLIQUES: audited"
