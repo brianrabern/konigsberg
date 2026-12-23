@@ -1,0 +1,61 @@
+name: check Bridge.lean (degree nine to every degree, Mathlib only)
+
+# Compiles ext-additions/Bridge.lean against the Mathlib version pinned by the external package
+# (brianrabern/bkdb at 6a0f0b3, proofs/k7-minimum) without building that package.
+# Read-only token, no secrets; the external commit is fetched by hash and used only for its
+# toolchain file and manifest.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [check-cvlessis-k6]
+    paths:
+      - '.github/workflows/check-bridge.yml'
+      - 'ext-additions/Bridge.lean'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: fetch the package at commit 6a0f0b3 (toolchain and Mathlib version)
+        run: |
+          git init -q ext
+          cd ext
+          git fetch -q --depth 1 https://github.com/brianrabern/bkdb 6a0f0b3c6b5dae5353c32441fbcb7e7a6ec3db81
+          git checkout -q FETCH_HEAD
+          cat proofs/k7-minimum/lean-toolchain
+      - uses: actions/checkout@v4
+        with:
+          path: ours
+          persist-credentials: false
+      - name: install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Mathlib cache
+        working-directory: ext/proofs/k7-minimum
+        run: |
+          lake exe cache get
+      - name: compile and audit Bridge.lean
+        working-directory: ext/proofs/k7-minimum
+        run: |
+          cp ../../../ours/ext-additions/Bridge.lean BridgeCheck.lean
+          grep -nE "\bsorry\b|\badmit\b|^\s*axiom\b|native_decide" BridgeCheck.lean || echo "(no sorry in Bridge.lean)"
+          cat >> BridgeCheck.lean <<'LEAN'
+
+          #print axioms BK9.Bridge.exists_maximal
+          #print axioms BK9.Bridge.step
+          #print axioms BK9.Bridge.bridge
+          #print axioms BK9.Bridge.bridge'
+          #check @BK9.Bridge.bridge'
+          LEAN
+          set -o pipefail
+          lake env lean BridgeCheck.lean 2>&1 | tee bridge.out
+          if grep -q sorryAx bridge.out; then echo "BRIDGE: sorryAx FOUND"; exit 1; fi
+          if grep -q "error" bridge.out; then echo "BRIDGE: errors"; exit 1; fi
+          test "$(grep -c "depends on axioms: \[propext, Classical.choice, Quot.sound\]" bridge.out)" -ge 3
+          echo "BRIDGE: audited"
