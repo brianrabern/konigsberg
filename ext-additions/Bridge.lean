@@ -51,13 +51,13 @@ theorem exists_maximal {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V
   have hJ' : insert w J ∈ S := by
     refine mem_filter.mpr ⟨mem_univ _, hIJ.trans (subset_insert _ _), ?_⟩
     intro u hu v hv
-    rcases mem_insert.mp hu with rfl | hu
-    · rcases mem_insert.mp hv with rfl | hv
+    rcases mem_insert.mp hu with rfl | hu1
+    · rcases mem_insert.mp hv with rfl | hv1
       · exact fun a => G.ne_of_adj a rfl
-      · exact h' v hv
-    · rcases mem_insert.mp hv with rfl | hv
-      · exact fun a => h' u hu a.symm
-      · exact hind u hu v hv
+      · exact h' v hv1
+    · rcases mem_insert.mp hv with rfl | hv1
+      · exact fun a => h' u hu1 a.symm
+      · exact hind u hu1 v hv1
   have hle := hmax _ hJ'
   rw [card_insert_of_notMem hw] at hle
   omega
