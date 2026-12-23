@@ -1,0 +1,58 @@
+name: high cliques search (split)
+
+# The three 18-vertex cases of the high-cliques conjecture (bkdb docs/HIGH_CLIQUES.md section 13.1) that did
+# not finish as single jobs, each split into parts by fixing adjacencies between the first lows and the highs
+# (bkdb research/blockers/high_cliques_split.py). A case is settled when every part ends "exhausted" with no
+# graph; "timeout" and "notrun" parts are split further in a later round. Read-only token, no secrets; bkdb
+# is fetched at a fixed commit. At most 18 jobs at a time, to leave runners for the other workflows.
+# case = vertices, clique sizes, number of variables fixed, seconds allowed per part.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/high-cliques-split.yml'
+
+permissions:
+  contents: read
+
+env:
+  BKDB_COMMIT: 29256a059657d2c90e198f71f48da5e9dd916a14
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        case:
+          - "18 4,3,1 24 1600"
+          - "18 3,3,2 16 2600"
+          - "18 3,3,1,1 16 1650"
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - name: fetch
+        run: |
+          git init -q ext
+          cd ext
+          git fetch -q --depth 1 https://github.com/brianrabern/bkdb "$BKDB_COMMIT"
+          git checkout -q FETCH_HEAD
+          git log --oneline -1
+          nproc
+      - name: solver
+        run: pip install --quiet python-sat
+      - name: control (the split search must find the 1 known graph)
+        working-directory: ext/research/blockers
+        run: |
+          HC_OPTS="ore=0,lemmaF=0" python3 high_cliques_split.py run 13 2,2 6 0 1 600 300 | tee ctrl.txt
+          test "$(grep -c '^GRAPH' ctrl.txt)" = 1
+          grep -q 'not exhausted 0$' ctrl.txt
+      - name: search
+        working-directory: ext/research/blockers
+        run: |
+          set -- ${{ matrix.case }}
+          python3 high_cliques_split.py run "$1" "$2" "$3" ${{ matrix.part }} 12 19000 "$4" | tee out.txt
+          echo "RESULT: $(grep '^PART ' out.txt)"
