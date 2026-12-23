@@ -1,0 +1,112 @@
+name: check book proof (second Lean proof of BK)
+
+# Outside contribution in bkdb proofs/book, reported complete on 23 December 2026: a second Lean proof of the
+# Borodin-Kostochka statement (ThreeEdges.book). bkdb is fetched at a fixed commit. This workflow uses its own
+# commands, not the contribution's check script: it builds the shared bk9-core modules the contribution names,
+# compiles every book module in the order the contribution lists, and then compiles a file of ours that states
+# the theorem in full and prints its axioms. Read-only token, no secrets.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/check-book-proof.yml'
+
+permissions:
+  contents: read
+
+env:
+  BKDB_COMMIT: 888c8cdaccdb58f22fdf600f87689871ee505ed8
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: fetch
+        run: |
+          git init -q ext && cd ext
+          git fetch -q --depth 1 https://github.com/brianrabern/bkdb "$BKDB_COMMIT" && git checkout -q FETCH_HEAD
+          git log --oneline -1
+          ls proofs/book/*.lean | wc -l
+          cat proofs/book/*.lean | wc -l
+      - name: install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: module lists (read from the contribution's script as text)
+        working-directory: ext/proofs/book
+        run: |
+          python3 - <<'PY'
+          import re
+          s = open('check.sh').read()
+          mods = re.search(r'modules=\((.*?)\)', s, re.S).group(1).split()
+          deps = re.search(r'lake build (.*?)\nwork=', s, re.S).group(1).replace('\\', ' ').split()
+          ok = re.compile(r'^[A-Za-z0-9_.]+$')
+          assert all(ok.match(x) for x in mods + deps)
+          open('/tmp/mods.txt', 'w').write('\n'.join(mods) + '\n')
+          open('/tmp/deps.txt', 'w').write(' '.join(deps) + '\n')
+          print(len(mods), 'book modules;', len(deps), 'shared targets:', ' '.join(deps))
+          PY
+          comm -3 <(ls *.lean | sed 's/\.lean$//' | sort) <(sort /tmp/mods.txt) | head -20
+      - name: sorry, axiom and unsafe scan of the book sources
+        working-directory: ext/proofs/book
+        run: |
+          grep -nE "^\s*(axiom|unsafe|@\[implemented_by|@\[extern)|\bsorry\b|native_decide|ofReduceBool" *.lean | head -20 || true
+          echo "scan done"
+      - name: Mathlib cache and shared modules
+        working-directory: ext/proofs/bk9-core
+        run: |
+          lake exe cache get > /dev/null 2>&1
+          set +e
+          lake build $(cat /tmp/deps.txt) > build.log 2>&1
+          rc=$?
+          grep -E "^error|: error|✖" -A6 build.log | cut -c1-500 | head -80
+          tail -3 build.log
+          if grep -q "declaration uses 'sorry'" build.log; then echo "sorry found"; exit 1; fi
+          exit $rc
+      - name: compile the book modules
+        working-directory: ext/proofs/bk9-core
+        run: |
+          mkdir -p /tmp/book
+          deps=$(lake env printenv LEAN_PATH)
+          export LEAN_PATH="/tmp/book:$deps"
+          echo "LEAN_PATH=$LEAN_PATH" >> "$GITHUB_ENV"
+          n=0
+          while read -r m; do
+            if [ -f "Proof/$m.lean" ]; then echo "name clash with Proof/$m.lean"; exit 1; fi
+            if ! lake env lean -R ../book -o "/tmp/book/$m.olean" "../book/$m.lean" > "/tmp/book/$m.log" 2>&1; then
+              echo "FAILED: $m"; head -40 "/tmp/book/$m.log" | cut -c1-400; exit 1
+            fi
+            if grep -q "declaration uses 'sorry'\|sorryAx" "/tmp/book/$m.log"; then echo "sorry in $m"; exit 1; fi
+            n=$((n+1))
+          done < /tmp/mods.txt
+          echo "compiled $n book modules, no error, no sorry"
+          tail -5 /tmp/book/BookAudit.log
+      - name: our statement and axiom check
+        working-directory: ext/proofs/bk9-core
+        run: |
+          cat > /tmp/OurCheck.lean <<'LEAN'
+          import BookProof
+          open SimpleGraph
+
+          theorem our_statement (k : ℕ) (hk : 9 ≤ k)
+              (V : Type) [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+              (hdeg : ∀ v, G.degree v ≤ k) (hfree : G.CliqueFree k) : G.Colorable (k - 1) :=
+            ThreeEdges.book k hk V G hdeg hfree
+
+          #print axioms our_statement
+          #print axioms ThreeEdges.book
+
+          open Lean in
+          run_cmd do
+            let env ← getEnv
+            for n in [`BK9.no_order_minimum, `BK9.borodin_kostochka_nine, `BK9.borodin_kostochka] do
+              logInfo m!"previous theorem {n} in the environment: {env.contains n}"
+          LEAN
+          set -o pipefail
+          lake env lean /tmp/OurCheck.lean 2>&1 | tee /tmp/our.out
+          ! grep -q "error\|sorryAx" /tmp/our.out
+          grep -q "'our_statement' depends on axioms: \[propext, Classical.choice, Quot.sound\]" /tmp/our.out
+          echo "RESULT: book proof checked"
