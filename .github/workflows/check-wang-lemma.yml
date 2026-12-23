@@ -1,7 +1,9 @@
 name: check Wang Lemma 3.4 in Lean
 
-# Trial before the file goes to bkdb: ext-additions/WangLemma34.lean states Lemma 3.4 of Wang's preprint
-# in its own terms and derives it from lemmas of bkdb proofs/bk9-core. bkdb is fetched at a fixed commit.
+# Trial before the files go to bkdb: ext-additions/wang/Lemma34.lean states Lemma 3.4 of Wang's preprint in
+# its own terms, over a copy of fifteen files of bkdb proofs/bk9-core/Proof/Partition in which the potential
+# is Wang's (make_fork.py removes the condition that counted four-cliques lie in fives). bkdb is fetched at
+# a fixed commit.
 # Read-only token, no secrets.
 
 on:
@@ -10,7 +12,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/check-wang-lemma.yml'
-      - 'ext-additions/WangLemma34.lean'
+      - 'ext-additions/wang/**'
 
 permissions:
   contents: read
@@ -34,29 +36,40 @@ jobs:
         run: |
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Mathlib cache and the modules the file imports
+      - name: copy the fifteen partition files with Wang's potential, and add our file
+        working-directory: ext/proofs/bk9-core
+        run: |
+          python3 ../../../kon/ext-additions/wang/make_fork.py .
+          cp ../../../kon/ext-additions/wang/Lemma34.lean Wang/Lemma34.lean
+          cp ../../../kon/ext-additions/wang/Wang.lean Wang.lean
+          printf '\n[[lean_lib]]\nname = "Wang"\n' >> lakefile.toml
+          ls Wang | wc -l
+      - name: Mathlib cache and build
         working-directory: ext/proofs/bk9-core
         run: |
           lake exe cache get > /dev/null 2>&1
           set +e
-          lake build Partition.Holes Partition.Exceptions Partition.Overlap Partition.Multiple > build.log 2>&1
+          lake build Wang > build.log 2>&1
           rc=$?
-          grep -E "^error|: error|✖" -A6 build.log | cut -c1-500 | head -60
+          grep -E "^error|: error|✖|warning" -A8 build.log | cut -c1-600 | head -150
           tail -3 build.log
+          if grep -q "declaration uses 'sorry'" build.log; then echo "sorry found"; exit 1; fi
           exit $rc
-      - name: compile the lemma
+      - name: axioms
         working-directory: ext/proofs/bk9-core
         run: |
-          cp ../../../kon/ext-additions/WangLemma34.lean /tmp/WangLemma34.lean
-          cat >> /tmp/WangLemma34.lean <<'LEAN'
-
-          #print axioms BK9.V3.Partition.Wang.lemma_3_4_part1
-          #print axioms BK9.V3.Partition.Wang.lemma_3_4_part2
-          #print axioms BK9.V3.Partition.Wang.lemma_3_4_part3
+          cat > /tmp/Ax.lean <<'LEAN'
+          import Wang
+          #print axioms BK9.V3.WangPartition.Lemma34.part1
+          #print axioms BK9.V3.WangPartition.Lemma34.part2
+          #print axioms BK9.V3.WangPartition.Lemma34.part3
+          #check @BK9.V3.WangPartition.Lemma34.part1
+          #check @BK9.V3.WangPartition.Lemma34.part2
+          #check @BK9.V3.WangPartition.Lemma34.part3
+          #print BK9.V3.WangPartition.Tree
           LEAN
-          set +e
-          lake env lean /tmp/WangLemma34.lean > /tmp/out.txt 2>&1
-          rc=$?
-          cut -c1-700 /tmp/out.txt | head -150
-          echo "exit $rc; errors: $(grep -c ': error' /tmp/out.txt); sorry: $(grep -c "sorry" /tmp/out.txt)"
-          exit $rc
+          set -o pipefail
+          lake env lean /tmp/Ax.lean 2>&1 | tee /tmp/ax.out | cut -c1-900
+          ! grep -q "error\|sorryAx" /tmp/ax.out
+          test "$(grep -c 'depends on axioms: \[propext, Classical.choice, Quot.sound\]' /tmp/ax.out)" = 3
+          echo "RESULT: Lemma 3.4 checked"

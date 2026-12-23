@@ -1,7 +1,7 @@
-import Partition.Holes
-import Partition.Exceptions
-import Partition.Overlap
-import Partition.Multiple
+import Wang.Holes
+import Wang.Exceptions
+import Wang.Overlap
+import Wang.Multiple
 
 /-!
 # Lemma 3.4 of Wang's preprint, stated in its own terms
@@ -12,25 +12,34 @@ a primary state with a vacancy `v` whose completion `D = Y + v` contains a five-
 Dictionary.
 
 * The two sides are `Y` and `X`; `Primary G Y X` says the state minimises
-  `α(Y) + α(X) + 5·(number of vacancies)`, and `Hole Y X v` says `v` is a vacancy.
+  `α(Y) + α(X) + 5·(number of vacancies)` over all pairs of disjoint sides without five-cliques, and
+  `Hole Y X v` says `v` is a vacancy.
 * `α(S)` is `cost G S`: the number of edges of `G[S]` plus the number of components of `G[S]` that are
-  trees of four-cliques. Wang defines `α` as a maximum over packings of four-cliques and proves
-  `α = e + t` in his Lemma 3.1; here `e + t` is taken as the definition.
+  trees of four-cliques (`Tree`, `counted` in `Wang/Trees.lean`). Wang defines `α` as a maximum over
+  packings of four-cliques and proves `α = e + t` in his Lemma 3.1; here `e + t` is the definition, and
+  Lemma 3.1 itself is not proved.
 * `marginal G D w` is his `m_D(w) = α(D) − α(D − w)`.
 * `Movable G Y v w` is his "`w` is movable": `D − w` has no five-clique and `m_D(w) ≥ m_D(v)`.
   `Alternative G Y v w` is a movable `w ≠ v`.
 * `degIn G Y v` is `d_Y(v)`, and `anchors G Y v` is the set of neighbours of `v` in `Y`.
+* `bound` is the degree bound of the host graph. That the host is a smallest counterexample is not used.
 
 His "red pack" (a pack of the greatest maximising packing) has no counterpart, since there are no
 packings here; part (1) states the property he attaches to it, that `F − v` meets no other four-clique
 of `Y`.
 
-The three parts are derived from lemmas of the first Lean proof (`Partition/Unique`, `Exceptions`,
-`Overlap`, `Multiple`). The bound `(5)` on the five marginals in his proof corresponds to
-`charge_formula` in `Partition/Charge`, which those lemmas use.
+**Which potential.** The first Lean proof (`Proof/Partition`) uses a slightly different potential: it
+counts a tree of four-cliques only if every one of its four-cliques lies in a five-clique of the graph.
+The files in this folder other than this one are copies of fifteen files of `Proof/Partition` with that
+condition removed (`make_fork.py`), so that `cost` here is Wang's `e + t`. No proof in those files used
+the condition.
+
+The three parts are derived from the copied lemmas (`Unique`, `Exceptions`, `Overlap`, `Multiple`).
+The bound `(5)` on the five marginals in his proof corresponds to `charge_formula` in `Wang/Charge.lean`,
+which those lemmas use.
 -/
 
-namespace BK9.V3.Partition.Wang
+namespace BK9.V3.WangPartition.Lemma34
 
 open Finset
 
@@ -66,7 +75,7 @@ theorem alternatives_of_small (h : Primary G Y X) (hv : Hole Y X v)
 
 /-- **Wang, Lemma 3.4(1).** If `d_Y(v) = 4`, all four other members of `F` are alternatives, and
 `F − v` is a four-clique of `Y` meeting no other four-clique there. -/
-theorem lemma_3_4_part1 (h : Primary G Y X) (hv : Hole Y X v) (bound : ∀ u, G.degree u ≤ 9)
+theorem part1 (h : Primary G Y X) (hv : Hole Y X v) (bound : ∀ u, G.degree u ≤ 9)
     (sub : F ⊆ insert v Y) (five : G.IsNClique 5 F) (deg : degIn G Y v = 4) :
     (∀ w ∈ F, w ≠ v → Alternative G Y v w) ∧
       G.IsNClique 4 (F.erase v) ∧ F.erase v ⊆ Y ∧
@@ -86,7 +95,7 @@ theorem lemma_3_4_part1 (h : Primary G Y X) (hv : Hole Y X v) (bound : ∀ u, G.
 /-- **Wang, Lemma 3.4(2).** If `F` is the only five-clique of the completion, there is an alternative;
 and if `m_D(v) < 5`, all four other members of `F` are alternatives. (His hypothesis `d_Y(v) = 5` is
 not needed.) -/
-theorem lemma_3_4_part2 (h : Primary G Y X) (hv : Hole Y X v) (bound : ∀ u, G.degree u ≤ 9)
+theorem part2 (h : Primary G Y X) (hv : Hole Y X v) (bound : ∀ u, G.degree u ≤ 9)
     (u : Unique G (insert v Y) F) :
     (∃ w ∈ F, Alternative G Y v w) ∧
       (marginal G (insert v Y) v < 5 → ∀ w ∈ F, w ≠ v → Alternative G Y v w) := by
@@ -114,7 +123,7 @@ exactly five neighbours on `Y` and with them forms `F ∪ F'`; the two cliques s
 their two remaining vertices are not adjacent, so the six vertices induce `K₆` less an edge; no other
 five-clique occurs; and all four common vertices, `v` among them, are movable of degree five in the
 completion. -/
-theorem lemma_3_4_part3 (h : Primary G Y X) (hv : Hole Y X v) (bound : ∀ u, G.degree u ≤ 9)
+theorem part3 (h : Primary G Y X) (hv : Hole Y X v) (bound : ∀ u, G.degree u ≤ 9)
     (sub : F ⊆ insert v Y) (sub' : F' ⊆ insert v Y)
     (five : G.IsNClique 5 F) (five' : G.IsNClique 5 F') (ne : F ≠ F') :
     (degIn G Y v = 5 ∧ F ∪ F' = insert v (anchors G Y v)) ∧
@@ -208,4 +217,4 @@ theorem lemma_3_4_part3 (h : Primary G Y X) (hv : Hole Y X v) (bound : ∀ u, G.
     simp only [marginal, e0]
     omega
 
-end BK9.V3.Partition.Wang
+end BK9.V3.WangPartition.Lemma34
