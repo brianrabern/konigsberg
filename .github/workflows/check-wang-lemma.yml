@@ -1,0 +1,62 @@
+name: check Wang Lemma 3.4 in Lean
+
+# Trial before the file goes to bkdb: ext-additions/WangLemma34.lean states Lemma 3.4 of Wang's preprint
+# in its own terms and derives it from lemmas of bkdb proofs/bk9-core. bkdb is fetched at a fixed commit.
+# Read-only token, no secrets.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/check-wang-lemma.yml'
+      - 'ext-additions/WangLemma34.lean'
+
+permissions:
+  contents: read
+
+env:
+  BKDB_COMMIT: 59b027d
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kon
+      - name: fetch
+        run: |
+          git clone -q https://github.com/brianrabern/bkdb ext
+          cd ext && git checkout -q "$BKDB_COMMIT" && git log --oneline -1
+      - name: install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Mathlib cache and the modules the file imports
+        working-directory: ext/proofs/bk9-core
+        run: |
+          lake exe cache get > /dev/null 2>&1
+          set +e
+          lake build Partition.Holes Partition.Exceptions Partition.Overlap Partition.Multiple > build.log 2>&1
+          rc=$?
+          grep -E "^error|: error|✖" -A6 build.log | cut -c1-500 | head -60
+          tail -3 build.log
+          exit $rc
+      - name: compile the lemma
+        working-directory: ext/proofs/bk9-core
+        run: |
+          cp ../../../kon/ext-additions/WangLemma34.lean /tmp/WangLemma34.lean
+          cat >> /tmp/WangLemma34.lean <<'LEAN'
+
+          #print axioms BK9.V3.Partition.Wang.lemma_3_4_part1
+          #print axioms BK9.V3.Partition.Wang.lemma_3_4_part2
+          #print axioms BK9.V3.Partition.Wang.lemma_3_4_part3
+          LEAN
+          set +e
+          lake env lean /tmp/WangLemma34.lean > /tmp/out.txt 2>&1
+          rc=$?
+          cut -c1-700 /tmp/out.txt | head -150
+          echo "exit $rc; errors: $(grep -c ': error' /tmp/out.txt); sorry: $(grep -c "sorry" /tmp/out.txt)"
+          exit $rc
