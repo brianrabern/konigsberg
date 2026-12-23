@@ -5,7 +5,8 @@ name: high cliques search (split)
 # (bkdb research/blockers/high_cliques_split.py). A case is settled when every part ends "exhausted" with no
 # graph; "timeout" and "notrun" parts are split further in a later round. Read-only token, no secrets; bkdb
 # is fetched at a fixed commit. At most 18 jobs at a time, to leave runners for the other workflows.
-# case = vertices, clique sizes, number of variables fixed, seconds allowed per part.
+# case = vertices, clique sizes, number of variables fixed below each root, seconds allowed per part,
+# file of roots (parts left over from the round before).
 
 on:
   workflow_dispatch:
@@ -18,7 +19,7 @@ permissions:
   contents: read
 
 env:
-  BKDB_COMMIT: 29256a059657d2c90e198f71f48da5e9dd916a14
+  BKDB_COMMIT: 41e5db47ecda2ce860ebb3ef68393266c775d5e3
 
 jobs:
   search:
@@ -29,9 +30,10 @@ jobs:
       max-parallel: 18
       matrix:
         case:
-          - "18 4,3,1 24 1600"
-          - "18 3,3,2 16 2600"
-          - "18 3,3,1,1 16 1650"
+          # second round: the parts of the first round (run 51353285302) that hit the time cap,
+          # each split on 8 more variables
+          - "18 3,3,2 8 3000 roots/n18_332.roots"
+          - "18 3,3,1,1 8 3000 roots/n18_3311.roots"
         part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     steps:
       - name: fetch
@@ -54,5 +56,5 @@ jobs:
         working-directory: ext/research/blockers
         run: |
           set -- ${{ matrix.case }}
-          python3 high_cliques_split.py run "$1" "$2" "$3" ${{ matrix.part }} 12 19000 "$4" | tee out.txt
+          python3 high_cliques_split.py run "$1" "$2" "$3" ${{ matrix.part }} 12 19000 "$4" "$5" | tee out.txt
           echo "RESULT: $(grep '^PART ' out.txt)"
