@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 env:
-  BKDB_COMMIT: 888c8cdaccdb58f22fdf600f87689871ee505ed8
+  BKDB_COMMIT: 2748e598b46e579e4383669a40cd96b703bbf4eb
 
 jobs:
   build:
