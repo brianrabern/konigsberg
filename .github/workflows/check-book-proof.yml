@@ -42,7 +42,12 @@ jobs:
           import re
           s = open('check.sh').read()
           mods = re.search(r'modules=\((.*?)\)', s, re.S).group(1).split()
-          deps = re.search(r'lake build (.*?)\nwork=', s, re.S).group(1).replace('\\', ' ').split()
+          lines = s.split('\n')
+          i = next(k for k, l in enumerate(lines) if l.startswith('lake build '))
+          j = i
+          while lines[j].rstrip().endswith('\\'):
+              j += 1
+          deps = ' '.join(l.rstrip().rstrip('\\') for l in lines[i:j + 1]).split()[2:]
           ok = re.compile(r'^[A-Za-z0-9_.]+$')
           assert all(ok.match(x) for x in mods + deps)
           open('/tmp/mods.txt', 'w').write('\n'.join(mods) + '\n')
